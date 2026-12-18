@@ -1,0 +1,61 @@
+class AppConstant {
+
+  static const String baseUrl = 'https://backend.stayprime.net/api/v1/';
+  // static const String baseUrl = 'https://stayprime.shyampuja.com/api/v1/';
+  // static const String baseUrl = 'https://navajowhite-cobra-823658.hostingersite.com/api/v1/';
+  static const String imageUrl = 'https://backend.stayprime.net';
+  static const String socketUrl = 'https://backend.stayprime.net';
+
+  static const String loginApi = 'auth/login';
+  static const String registerApi = 'auth/register';
+  static const String forgotPassword = 'auth/forgot-password';
+  static const String resendOtp = 'auth/resend-otp';
+  static const String verifyOtp = 'auth/verify-otp';
+  static const String resetPassword = 'auth/reset-password';
+  static const String profile = 'auth/me';
+  static const String changeEmail = 'auth/me/change-email/request';
+  static const String changeEmailResendOtp = 'auth/me/change-email/resend';
+  static const String changeEmailVerify = 'auth/me/change-email/verify';
+  static const String landlordPolicy = 'landlord/privacy-policy';
+  static const String tenantPolicy = 'tenant/privacy-policy';
+  static const String tenantTermsCondition = 'tenant/terms-conditions';
+  static const String landlordTermsCondition = 'landlord/terms-conditions';
+  static const String commonSupportContact = 'common/support-contacts';
+  static const String landlordFaqs = 'landlord/faqs';
+  static const String tenantFaqs = 'tenant/faqs';
+  static const String landlordOnboarding = 'landlord/onboarding';
+  static const String landlordBusinessType = 'landlord/business-types';
+  static const String landlordPropertyType = 'landlord/property-types';
+  static const String landlordListingType = 'landlord/listing-types';
+  static const String landlordAmenities = 'landlord/amenities';
+  static const String landlordListings = 'landlord/listings';
+  static const String getNotificationToggle = 'common/settings';
+  static const String notificationToggleUpdate = 'common/settings/toggle';
+  static const String tenantListings = 'tenant/listings';
+  static const String addFavoritesListing = 'common/favorites';
+  static const String tenantListingTypes = 'tenant/listing-types';
+  static const String tenantPropertyType = 'tenant/property-types';
+  static const String tenantAmenities = 'tenant/amenities';
+  static const String tenantListingNear = 'tenant/listings/nearby';
+  static const String addRating = 'tenant/listings/';
+  static const String getRecommendationListing = 'tenant/listings/recommendations';
+  static const String landlordOverview = 'landlord/overview';
+  static const String tenantLandlordView = 'auth/users/';
+  static const String getEnquiries = 'enquiries';
+  static const String fcmToken = 'auth/fcm-token';
+  static const String paymentsInitiate = 'tenant/payments/initiate';
+  static const String checkPaymentStatus = 'tenant/payments/status/';
+  static const String stripeKey = 'common/payments/stripe-key';
+  static const String stripeOnboard = 'landlord/payment-config/stripe/onboard';
+  static const String stripeStatus = 'landlord/payment-config/stripe/status';
+  static const String getTenantBookings = 'tenant/bookings';
+  static const String longStayBooking = 'tenant/long-stay-bookings';
+  static const String getBookingDetail = 'common/public-listing/';
+  static const String getSubscriptionsPlans = 'common/subscriptions/plans';
+  static const String purchaseSubscription = 'common/subscriptions/purchase';
+  static const String tenantInvoice = 'tenant/payments/invoice/';
+  static const String activeSubscription = 'common/subscriptions/active';
+  static const String subscriptionHistory = 'common/subscriptions/history';
+  static const String getNotification = 'common/notifications';
+
+}
