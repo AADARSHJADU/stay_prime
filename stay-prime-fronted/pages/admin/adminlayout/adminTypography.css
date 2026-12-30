@@ -1,0 +1,46 @@
+.admin-panel,
+.admin-panel .font-sans,
+.admin-portal,
+.admin-portal .font-sans {
+  font-family: 'Inter', sans-serif;
+}
+
+.admin-panel input,
+.admin-panel select,
+.admin-panel textarea,
+.admin-panel button,
+.admin-portal input,
+.admin-portal select,
+.admin-portal textarea,
+.admin-portal button {
+  font-family: inherit;
+}
+
+.admin-panel .font-extrabold,
+.admin-panel .font-black,
+.admin-panel .font-bold,
+.admin-portal .font-extrabold,
+.admin-portal .font-black,
+.admin-portal .font-bold {
+  font-weight: 600;
+}
+
+.admin-panel h1,
+.admin-panel h2,
+.admin-panel h3,
+.admin-panel h4 {
+  letter-spacing: -0.01em;
+}
+
+.admin-content-section .text-xs,
+.admin-portal .text-xs {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.admin-content-section .ql-container,
+.admin-content-section .ql-editor,
+.admin-content-section .ql-toolbar,
+.admin-portal .ql-container {
+  font-family: 'Inter', sans-serif;
+}

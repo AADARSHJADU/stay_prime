@@ -7,8 +7,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:stay_prime/utils/images.dart';
 
+import 'package:stay_prime/tenant_flow/subscription/screen/tenant_subscription_screen.dart';
 import '../../../utils/app_color.dart';
 import '../controller/tenant_subscription_status_controller.dart';
+import '../model/active_boost_model.dart';
 import '../model/subscription_history_modek.dart' as history;
 
 class TenantSubscriptionStatusScreen extends StatelessWidget {
@@ -31,12 +33,14 @@ class TenantSubscriptionStatusScreen extends StatelessWidget {
           onPressed: Get.back,
         ),
         centerTitle: true,
-        title: Text(
-          'My Subscription',
-          style: GoogleFonts.poppins(
-            color: Colors.white,
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
+        title: Obx(
+          () => Text(
+            c.isLandlordMode.value ? 'My Property Boosts' : 'My Subscription',
+            style: GoogleFonts.poppins(
+              color: Colors.white,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ),
@@ -47,12 +51,35 @@ class TenantSubscriptionStatusScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text(
-              'Active Plan',
-              style: GoogleFonts.poppins(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: AppColor.textColor,
+            Obx(
+              () => Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    c.isLandlordMode.value ? 'Active Boosts' : 'Active Plan',
+                    style: GoogleFonts.poppins(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColor.textColor,
+                    ),
+                  ),
+                  if (c.isLandlordMode.value)
+                    TextButton.icon(
+                      onPressed: () => Get.to(
+                        () => TenantSubscriptionScreen(),
+                        arguments: {'whichCall': 'landlord'},
+                      ),
+                      icon: Icon(Icons.bolt, color: AppColor.primaryColor, size: 18),
+                      label: Text(
+                        'Boost Property',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColor.primaryColor,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
             const SizedBox(height: 12),
@@ -61,6 +88,15 @@ class TenantSubscriptionStatusScreen extends StatelessWidget {
                 return  Padding(
                   padding: EdgeInsets.symmetric(vertical: 24),
                   child: Center(child: CircularProgressIndicator(color: AppColor.primaryColor,strokeWidth: 3,)),
+                );
+              }
+
+              if (c.isLandlordMode.value) {
+                if (c.activeBoosts.isEmpty) {
+                  return _emptyBoostCard();
+                }
+                return Column(
+                  children: c.activeBoosts.map(_activeBoostCard).toList(),
                 );
               }
 
@@ -143,6 +179,63 @@ class TenantSubscriptionStatusScreen extends StatelessWidget {
           fontSize: 12,
           color: const Color(0xff7E7E7E),
         ),
+      ),
+    );
+  }
+
+  Widget _emptyBoostCard() {
+    return _cardShell(
+      child: Text(
+        'No active property boosts. Listing properties is free — boost any approved property to appear first.',
+        style: GoogleFonts.poppins(
+          fontSize: 12,
+          color: const Color(0xff7E7E7E),
+        ),
+      ),
+    );
+  }
+
+  Widget _activeBoostCard(ActiveBoostModel boost) {
+    final prop = boost.listing;
+    return _cardShell(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  prop?.title ?? prop?.listingId ?? 'Boosted Property',
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColor.textColor,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColor.primaryColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  '${boost.daysRemaining}d left',
+                  style: GoogleFonts.poppins(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: AppColor.primaryColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          _row('Boost Plan', boost.plan?.name ?? '—'),
+          _row('Property ID', prop?.listingId ?? '—'),
+          _row('Expires On', formatDate(boost.endDate ?? '')),
+        ],
       ),
     );
   }
@@ -250,6 +343,8 @@ class TenantSubscriptionStatusScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
+          if (item.listing != null)
+            _row('Property', '${item.listing?.title ?? ''} (${item.listing?.listingId ?? ''})'),
           _row('Duration', '${formatDate(item.startDate.toString()) ?? '—'} to ${formatDate(item.endDate.toString()) ?? '—'}'),
           _row('Amount', '${txn?.currency ?? ''} ${txn?.amount ?? '—'}'),
           _row('Payment Method', txn?.paymentMethod ?? '—'),

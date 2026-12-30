@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart' hide Config;
+import 'package:stay_prime/common/widgets/secure_chat_attachment.dart';
 import 'package:stay_prime/tenant_flow/chat/controller/tenant_landlord_chat_controller.dart';
 import 'package:stay_prime/utils/app_color.dart';
 import 'package:stay_prime/utils/app_constant.dart';
 import 'package:stay_prime/utils/images.dart';
+import 'package:stay_prime/utils/listing_utils.dart';
 import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
 
 import '../../../tenant_flow/inquiry_chat/model/get_all_message_chat_model.dart';
@@ -169,9 +171,10 @@ class _TenantLandlordChatScreenState extends State<TenantLandlordChatScreen> {
       ),
       body: Column(
         children: [
-          controller.whichCall == 'msgList'
-              ? SizedBox()
-              : _propertyContextCard(c),
+          if (controller.purpose == 'sale')
+            _salePropertyContextCard(c)
+          else if (controller.whichCall != 'msgList')
+            _propertyContextCard(c),
           Expanded(
             child: Obx(() {
               if (c.isLoading.value && c.getAllMessages.isEmpty) {
@@ -275,6 +278,146 @@ class _TenantLandlordChatScreenState extends State<TenantLandlordChatScreen> {
                     ),
                   )
                 : const SizedBox(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _salePropertyContextCard(TenantLandlordChatController c) {
+    final locParts = [c.city, c.state, c.country]
+        .where((e) => e.trim().isNotEmpty)
+        .toList();
+    final locationText =
+        c.address.isNotEmpty ? c.address : locParts.join(', ');
+    final priceText = c.salePrice != null && c.salePrice! > 0
+        ? ListingUtils.formatPriceNumber(c.salePrice!, currency: c.currency)
+        : '';
+
+    return Container(
+      margin: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColor.whiteColor,
+        borderRadius: BorderRadius.circular(10),
+        boxShadow: [
+          BoxShadow(
+            color: AppColor.blackColor.withOpacity(0.1),
+            blurRadius: 3,
+            offset: const Offset(5, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          if (c.imageAsset.isNotEmpty)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: c.imageAsset.startsWith('http')
+                  ? Image.network(
+                      c.imageAsset,
+                      width: 82,
+                      height: 64,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        width: 82,
+                        height: 64,
+                        color: AppColor.greyColor,
+                        child: Icon(Icons.home_work_outlined,
+                            color: AppColor.whiteColor),
+                      ),
+                    )
+                  : Image.asset(
+                      c.imageAsset,
+                      width: 82,
+                      height: 64,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        width: 82,
+                        height: 64,
+                        color: AppColor.greyColor,
+                        child: Icon(Icons.home_work_outlined,
+                            color: AppColor.whiteColor),
+                      ),
+                    ),
+            ),
+          if (c.imageAsset.isNotEmpty) const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: AppColor.primaryColor.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        'FOR SALE',
+                        style: GoogleFonts.poppins(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w600,
+                          color: AppColor.primaryColor,
+                        ),
+                      ),
+                    ),
+                    if (priceText.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        priceText,
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppColor.primaryColor,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  c.propertyTitle.isNotEmpty
+                      ? c.propertyTitle
+                      : 'Property Enquiry',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColor.textColor,
+                  ),
+                ),
+                if (locationText.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      SvgPicture.asset(
+                        ProjectImages.location,
+                        color: AppColor.textColor,
+                        width: 11,
+                        height: 11,
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          locationText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            color: AppColor.textColor,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
           ),
         ],
       ),
@@ -656,47 +799,13 @@ class _TenantLandlordChatScreenState extends State<TenantLandlordChatScreen> {
     final hasAttachment = attachmentPath != null;
 
     Widget attachmentWidget() {
-      final path = attachmentPath!;
-      final isFullUrl = path.startsWith('http');
-      final isLocalDeviceFile = !isFullUrl && File(path).existsSync();
-
-      if (isLocalDeviceFile) {
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: Image.file(
-            File(path),
-            width: 180,
-            height: 180,
-            fit: BoxFit.cover,
-          ),
-        );
-      }
-
-      final networkUrl = isFullUrl ? path : (AppConstant.imageUrl + path);
-
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: Image.network(
-          networkUrl,
-          width: 180,
-          height: 180,
-          fit: BoxFit.cover,
-          loadingBuilder: (ctx, child, progress) => progress == null
-              ? child
-              : const SizedBox(
-                  width: 180,
-                  height: 180,
-                  child: Center(
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                ),
-          errorBuilder: (ctx, error, stack) => Container(
-            width: 180,
-            height: 180,
-            color: Colors.grey.shade200,
-            child: const Icon(Icons.broken_image_outlined, color: Colors.grey),
-          ),
-        ),
+      return SecureChatAttachment(
+        enquiryId: controller.enquiryId,
+        messageId: m.id?.toString() ?? '',
+        attachmentUrl: m.attachmentUrl,
+        attachmentType: m.attachmentType,
+        localPath: m.attachment,
+        isMe: isMe,
       );
     }
 
@@ -851,11 +960,34 @@ class _TenantLandlordChatScreenState extends State<TenantLandlordChatScreen> {
   }
 
   Widget _inputBar(TenantLandlordChatController c) {
-    return SafeArea(
-      top: false,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+    return Obx(() {
+      if (c.isEnquiryClosed) {
+        return SafeArea(
+          top: false,
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              color: const Color(0xffF3F4F6),
+              border: Border(top: BorderSide(color: Colors.grey.shade300)),
+            ),
+            child: Text(
+              'This enquiry has been marked as ${c.enquiryStatus.value}. Messaging is closed.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: const Color(0xff6B7280),
+              ),
+            ),
+          ),
+        );
+      }
+      return SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
           // ── Selected image preview ──
           Obx(() {
             final img = c.selectedImage.value;
@@ -990,6 +1122,7 @@ class _TenantLandlordChatScreenState extends State<TenantLandlordChatScreen> {
         ],
       ),
     );
+    });
   }
 
   // ─── Camera / Gallery choose karne ki bottom sheet ──────────────────
@@ -1016,6 +1149,14 @@ class _TenantLandlordChatScreenState extends State<TenantLandlordChatScreen> {
               onTap: () async {
                 Navigator.pop(context);
                 await c.pickFromGallery();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.insert_drive_file_outlined),
+              title: const Text('Document (PDF / DOC / Image)'),
+              onTap: () async {
+                Navigator.pop(context);
+                await c.pickDocument();
               },
             ),
           ],

@@ -36,6 +36,13 @@ class TenantChatListItem {
     this.isOnline = true,
     this.unreadCount = 0,
     this.interlocutorId = 0,
+    this.purpose = 'rent',
+    this.salePrice,
+    this.currency = 'USD',
+    this.city = '',
+    this.state = '',
+    this.country = '',
+    this.listingCode = '',
   });
 
   final String id;
@@ -53,6 +60,13 @@ class TenantChatListItem {
   final bool isOnline;
   final int unreadCount;
   final int interlocutorId;   // 👈 NEW field
+  final String purpose;
+  final double? salePrice;
+  final String currency;
+  final String city;
+  final String state;
+  final String country;
+  final String listingCode;
 }
 
 class TenantMessageListController extends GetxController {
@@ -171,6 +185,11 @@ class TenantMessageListController extends GetxController {
             final propertyImageUrl =
             imgRaw.isNotEmpty ? AppConstant.imageUrl + imgRaw : '';
 
+            final locationParts = [
+              item.listing?.city ?? '',
+              item.listing?.state ?? '',
+              item.listing?.country ?? '',
+            ].where((e) => e.trim().isNotEmpty).toList();
             return TenantChatListItem(
               id: item.id?.toString() ?? '',
               enquiryId: item.id?.toString() ?? '',
@@ -180,13 +199,20 @@ class TenantMessageListController extends GetxController {
               avatarUrl: avatarUrl,
               propertyTitle: item.listing?.title ?? '',
               propertyImageUrl: propertyImageUrl,
-              address: '',  // API mein address nahi hai, listing detail se aa sakta hai
+              address: locationParts.join(', '),
               listingId: item.listing?.id.toString() ?? '0',
               filter: filter,
               isUnread: isUnread,
               unreadCount: item.unreadCount ?? 0,
               isOnline: false,
               interlocutorId: item.interlocutor?.id ?? 0,
+              purpose: item.listing?.purpose ?? 'rent',
+              salePrice: item.listing?.salePrice,
+              currency: item.listing?.currency ?? 'USD',
+              city: item.listing?.city ?? '',
+              state: item.listing?.state ?? '',
+              country: item.listing?.country ?? '',
+              listingCode: item.listing?.listingCode ?? '',
             );
           }).toList();
 
@@ -275,7 +301,7 @@ class TenantMessageListController extends GetxController {
       }
 
       await TenantAccessGuard.openLandlordChat({
-      'whichCall': 'msgList',
+      'whichCall': item.purpose == 'sale' ? 'saleChat' : 'msgList',
       'enquiryId': item.enquiryId,
       'listingId': item.listingId,
       'name': item.name,
@@ -287,6 +313,13 @@ class TenantMessageListController extends GetxController {
       'checkOut': '',
       'isOnline': item.isOnline,
       'userId': item.interlocutorId,
+      'purpose': item.purpose,
+      'salePrice': item.salePrice,
+      'currency': item.currency,
+      'city': item.city,
+      'state': item.state,
+      'country': item.country,
+      'listingCode': item.listingCode,
     });
 
       fetchChatList(isRefresh: true);

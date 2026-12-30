@@ -6,6 +6,7 @@ import 'package:stay_prime/tenant_flow/saved_booking/controller/save_booking_lis
 import 'package:stay_prime/utils/app_color.dart';
 import 'package:stay_prime/utils/app_constant.dart';
 import 'package:stay_prime/utils/images.dart';
+import 'package:stay_prime/utils/listing_utils.dart';
 
 import '../../property/screen/tenant_property_detail_screen.dart';
 import '../model/get_tenant_wishlist_model.dart';
@@ -187,7 +188,9 @@ class SaveBookingList extends StatelessWidget {
                       ),
                     ),
                     child: Text(
-                      item.listingType?.name ?? 'For Rent',
+                      item.purpose == 'sale'
+                          ? 'For Sale'
+                          : (item.listingType?.name ?? 'For Rent'),
                       style: GoogleFonts.poppins(
                         color: Colors.white,
                         fontSize: 9,
@@ -246,29 +249,48 @@ class SaveBookingList extends StatelessWidget {
                     Row(
                       children: [
                         Text(
-                          'XAF ${formatPrice(item.rentPrice)}/${formatRentUnit(item.rentPriceUnit)}',
-                          // '\$${item.rentPrice ?? '--'}/${item.rentPriceUnit ?? 'Month'}',
+                          item.purpose == 'sale'
+                              ? '${item.currency ?? 'XAF'} ${ListingUtils.formatPriceNumber(item.salePrice)}'
+                              : 'XAF ${formatPrice(item.rentPrice)}/${formatRentUnit(item.rentPriceUnit)}',
                           style: GoogleFonts.poppins(
                             fontSize: 12,
-                            fontWeight: FontWeight.w500,
+                            fontWeight: FontWeight.w600,
                             color: AppColor.blackColor,
                           ),
                         ),
                         const Spacer(),
-                        const Icon(
-                          Icons.star,
-                          color: Color(0xffFBBF24),
-                          size: 16,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${item.reviewsCount ?? 0} reviews',
-                          style: GoogleFonts.poppins(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w500,
-                            color: AppColor.textColor,
+                        if (item.purpose == 'sale')
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: AppColor.primaryColor.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              ListingUtils.formatSaleStatus(item.saleStatus),
+                              style: GoogleFonts.poppins(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: AppColor.primaryColor,
+                              ),
+                            ),
+                          )
+                        else ...[
+                          const Icon(
+                            Icons.star,
+                            color: Color(0xffFBBF24),
+                            size: 16,
                           ),
-                        ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${item.reviewsCount ?? 0} reviews',
+                            style: GoogleFonts.poppins(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w500,
+                              color: AppColor.textColor,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: 6),

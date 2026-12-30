@@ -1,14 +1,19 @@
 import 'dart:convert';
 
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:stay_prime/landlord_flow/dashboard/controller/dashboard_controller.dart';
+import 'package:stay_prime/landlord_flow/listing/controller/listing_controller.dart';
+import 'package:stay_prime/landlord_flow/listing/model/get_listing_model.dart'
+    as landlord_listing;
 import 'package:stay_prime/tenant_flow/core/tenant_access_guard.dart';
 import 'package:stay_prime/tenant_flow/core/tenant_session_service.dart';
-import 'package:stay_prime/tenant_flow/subscription/model/tenant_subscription_plan.dart';
+import 'package:stay_prime/tenant_flow/subscription/controller/tenant_subscription_status_controller.dart';
+import 'package:stay_prime/tenant_flow/subscription/screen/stripe_checkout_webview_screen.dart';
+import 'package:stay_prime/utils/listing_utils.dart';
 
-import '../../../socket_service/stripe_service.dart';
 import '../../../utils/app_constant.dart';
 import '../model/get_subscriptions_plan_model.dart';
 
@@ -27,21 +32,85 @@ class TenantSubscriptionController extends GetxController {
 
   final ScrollController scrollController = ScrollController();
   final RxString whichCall = ''.obs;
+  final RxString targetListingId = ''.obs;
+  final RxString targetListingTitle = ''.obs;
+  final RxList<landlord_listing.Items> eligibleProperties =
+      <landlord_listing.Items>[].obs;
+  final RxBool isLoadingProperties = false.obs;
+
+  bool get isLandlordBoost => whichCall.value.toLowerCase() == 'landlord';
 
   @override
   void onInit() {
     super.onInit();
-    if (Get.arguments != null) {
-      whichCall.value = Get.arguments['whichCall'] ?? '';
+    if (Get.arguments is Map) {
+      whichCall.value = Get.arguments['whichCall']?.toString() ?? '';
+      targetListingId.value = Get.arguments['listingId']?.toString() ?? '';
+      targetListingTitle.value = Get.arguments['listingTitle']?.toString() ?? '';
     }
-    debugPrint("whichCall======${whichCall.value}");
+    debugPrint(
+        "whichCall======${whichCall.value}, listingId=${targetListingId.value}");
     fetchPlans();
+    if (isLandlordBoost) {
+      fetchEligibleProperties();
+    }
     scrollController.addListener(() {
       if (scrollController.position.pixels >=
           scrollController.position.maxScrollExtent - 200) {
         fetchPlans(loadMore: true);
       }
     });
+  }
+
+  Future<void> fetchEligibleProperties() async {
+    try {
+      isLoadingProperties.value = true;
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token') ?? '';
+      if (token.isEmpty) return;
+
+      final uri = Uri.parse(
+        '${AppConstant.baseUrl}${AppConstant.landlordListings}?filter=approved&page=1&limit=100',
+      );
+      final response = await http.get(
+        uri,
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+          "Authorization": "Bearer $token",
+        },
+      );
+      if (response.statusCode == 200) {
+        final model = landlord_listing.GetListingModel.fromJson(
+          jsonDecode(response.body),
+        );
+        final items = (model.data?.items ?? []).where((item) {
+          if (item.isArchived == true) return false;
+          final isSale = item.purpose == 'sale';
+          if (isSale && item.saleStatus == 'sold') return false;
+          if (!isSale && item.isBooked == true) return false;
+          final boosted = ListingUtils.isBoostActive(
+            item.isActivelyBoosted,
+            item.boostExpiresAt,
+          );
+          return !boosted;
+        }).toList();
+        eligibleProperties.assignAll(items);
+        if (targetListingId.value.isEmpty && items.isNotEmpty) {
+          targetListingId.value = items.first.listingId ?? '';
+          targetListingTitle.value = items.first.title ?? '';
+        }
+      }
+    } catch (e) {
+      debugPrint('Error fetchEligibleProperties: $e');
+    } finally {
+      isLoadingProperties.value = false;
+    }
+  }
+
+  void selectBoostProperty(landlord_listing.Items item) {
+    targetListingId.value = item.listingId ?? '';
+    targetListingTitle.value = item.title ?? '';
   }
 
 
@@ -129,6 +198,9 @@ class TenantSubscriptionController extends GetxController {
         } else {
           getSubscriptionPlans.assignAll(newItems);
           _currentPage = 1;
+          if (newItems.isNotEmpty && selectedPlanId.value == 0) {
+            selectedPlanId.value = newItems.first.id ?? 0;
+          }
         }
 
         hasNextPage.value = pagination?.hasNextPage ?? false;
@@ -169,7 +241,7 @@ class TenantSubscriptionController extends GetxController {
 
 
 
-  Future<bool> purchaseSubscription(String planId, String transactionId) async {
+  Future<bool> purchaseSubscription(int planId, String transactionId) async {
     debugPrint('purchaseSubscription===$planId');
 
     try {
@@ -189,13 +261,16 @@ class TenantSubscriptionController extends GetxController {
         "planId": planId,
         "transactionId": transactionId,
         "paymentMethod": "stripe",
+        if (isLandlordBoost && targetListingId.value.isNotEmpty)
+          "listingId": targetListingId.value,
       };
 
-      debugPrint("purchaseSubscription url===$url");
+      debugPrint("purchaseSubscription url===$url body=$body");
 
       final response = await http.post(
         Uri.parse(url),
         headers: {
+          "Accept": "application/json",
           "Content-Type": "application/json",
           "Authorization": "Bearer $token",
         },
@@ -209,8 +284,6 @@ class TenantSubscriptionController extends GetxController {
         debugPrint("Successfully purchased subscription");
         return true;
       } else {
-        // await TenantSessionService.to.activateSubscription(planId.toString());
-        // await TenantAccessGuard.resumePendingAction();
         final data = jsonDecode(response.body);
         Get.snackbar(
           "Error",
@@ -229,73 +302,120 @@ class TenantSubscriptionController extends GetxController {
 
   Future<void> subscribe() async {
     final plan = selectedPlan;
-    if (isProcessing.value || plan == null) return;
+    if (isProcessing.value || plan == null || plan.id == null) return;
+
+    if (isLandlordBoost && targetListingId.value.isEmpty) {
+      Get.snackbar(
+        'Select Property',
+        'Please select an eligible approved property to boost.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return;
+    }
+
     isProcessing.value = true;
 
     try {
-      final double priceValue = double.tryParse(plan.price ?? '0') ?? 0;
-      final int amountInCents = (priceValue * 100).toInt();
-      const String currency = "usd";
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token') ?? '';
+      if (token.isEmpty) {
+        Get.snackbar('Login Required', 'Please login to continue',
+            snackPosition: SnackPosition.BOTTOM);
+        return;
+      }
 
-      // Step 1: Create payment intent (ideally this call happens on your backend)
-      final paymentIntentResponse = await StripeService.createPaymentIntent(
-        amount: amountInCents.toString(),
-        currency: currency,
+      // Step 1: Create Stripe Checkout Session on backend
+      final intentUri = Uri.parse(
+        '${AppConstant.baseUrl}${AppConstant.createSubscriptionIntent}',
+      );
+      final intentBody = <String, dynamic>{
+        'planId': plan.id,
+        if (isLandlordBoost && targetListingId.value.isNotEmpty)
+          'listingId': targetListingId.value,
+      };
+
+      final intentResponse = await http.post(
+        intentUri,
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode(intentBody),
       );
 
-      final String? clientSecret = paymentIntentResponse['client_secret'];
-      if (clientSecret == null || clientSecret.isEmpty) {
-        debugPrint("subscribe: No client secret received");
-        Get.snackbar("Error", "Unable to start payment",
+      final intentDecoded = jsonDecode(intentResponse.body);
+      if (intentResponse.statusCode != 200 &&
+          intentResponse.statusCode != 201) {
+        Get.snackbar(
+          'Error',
+          intentDecoded['message']?.toString() ?? 'Unable to initiate payment',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        return;
+      }
+
+      final String? checkoutUrl =
+          intentDecoded['data']?['checkoutUrl']?.toString();
+      if (checkoutUrl == null || checkoutUrl.isEmpty) {
+        Get.snackbar('Error', 'Checkout URL not received from server',
             snackPosition: SnackPosition.BOTTOM);
         return;
       }
 
-      // Step 2: Show Stripe payment sheet
-      final result = await StripeService.processPayment(
-        clientSecret: clientSecret,
-        amount: priceValue,
-        currency: currency,
+      // Step 2: Open Stripe Checkout in WebView and capture session_id on redirect
+      final String? sessionId = await Get.to<String?>(
+        () => StripeCheckoutWebViewScreen(
+          checkoutUrl: checkoutUrl,
+          title: isLandlordBoost ? 'Boost Property' : 'Subscription Checkout',
+        ),
       );
 
-      if (result == null || result['success'] != true) {
-        debugPrint("Payment Failed");
-        Get.snackbar("Payment Failed", "Please try again",
+      if (sessionId == null || sessionId.isEmpty) {
+        Get.snackbar('Cancelled', 'Payment was cancelled',
             snackPosition: SnackPosition.BOTTOM);
         return;
       }
 
-      // Step 3: Get transaction id (Stripe PaymentIntent id)
-      final String? transactionId = result['paymentIntentId'] as String?;
-      if (transactionId == null || transactionId.isEmpty) {
-        debugPrint("subscribe: No transactionId found in payment result");
-        Get.snackbar("Error", "Payment succeeded but transaction id missing",
-            snackPosition: SnackPosition.BOTTOM);
-        return;
-      }
-
-      // Step 4: Confirm subscription on your backend
+      // Step 3: Verify & activate purchase on backend
       final bool purchased = await purchaseSubscription(
-        plan.id.toString(),
-        transactionId,
+        plan.id!,
+        sessionId,
       );
 
       if (!purchased) return;
 
-      Get.back();
-      if(whichCall.value=='landlord'){
-
-      }else{
+      if (isLandlordBoost) {
+        if (Get.isRegistered<ListingController>()) {
+          Get.find<ListingController>().fetchListings();
+        }
+        if (Get.isRegistered<DashboardController>()) {
+          Get.find<DashboardController>().fetchListings();
+        }
+        if (Get.isRegistered<TenantSubscriptionStatusController>()) {
+          Get.find<TenantSubscriptionStatusController>().fetchAll();
+        }
+        Get.back(result: true);
+        Get.snackbar(
+          'Boost Activated',
+          'Your property boost is now active and will appear first in results.',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.green,
+          colorText: Colors.white,
+        );
+      } else {
+        Get.back(result: true);
         Get.snackbar(
           'Subscribed',
-          'You can now message landlords and view contact details.',
+          'You can now message landlords and sellers directly.',
           snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.green,
+          colorText: Colors.white,
         );
+        await TenantSessionService.to
+            .activateSubscription(plan.id.toString());
+        await TenantAccessGuard.resumePendingAction();
       }
-
-
-      await TenantSessionService.to.activateSubscription(selectedPlanId.toString());
-      await TenantAccessGuard.resumePendingAction();
     } catch (e) {
       debugPrint("subscribe Error: $e");
       Get.snackbar("Error", "Something went wrong",

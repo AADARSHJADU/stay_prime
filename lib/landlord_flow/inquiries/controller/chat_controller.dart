@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
@@ -38,8 +39,22 @@ class ChatController extends GetxController {
   late  String enquiryId;
   // late  bool isOnline;
   late int peerId;              // 👈 NEW — peer ka userId (interlocutor.id)
+  late String listingId;
+  late String propertyTitle;
+  late String address;
+  late String imageAsset;
+  late String purpose;
+  double? salePrice;
+  late String currency;
+  late String city;
+  late String state;
+  late String country;
+  late String listingCode;
 
   final RxBool isOnline = false.obs;
+  final RxString enquiryStatus = 'open'.obs;
+  bool get isEnquiryClosed =>
+      enquiryStatus.value == 'closed' || enquiryStatus.value == 'resolved';
   final messageController = TextEditingController();
   final scrollController = ScrollController();
 
@@ -65,6 +80,32 @@ class ChatController extends GetxController {
       isOnline.value = args['isOnline'] ?? false;
       enquiryId = args['enquiryId']?.toString() ?? '';
       peerId = int.tryParse(args['userId']?.toString() ?? '') ?? 0;
+      listingId = args['listingId']?.toString() ?? '';
+      propertyTitle = args['propertyTitle']?.toString() ?? '';
+      address = args['address']?.toString() ?? '';
+      imageAsset = args['imageAsset']?.toString() ?? '';
+      purpose = args['purpose']?.toString() ?? 'rent';
+      salePrice = double.tryParse(args['salePrice']?.toString() ?? '');
+      currency = args['currency']?.toString() ?? 'USD';
+      city = args['city']?.toString() ?? '';
+      state = args['state']?.toString() ?? '';
+      country = args['country']?.toString() ?? '';
+      listingCode = args['listingCode']?.toString() ?? '';
+    } else {
+      image = '';
+      peerName = '';
+      enquiryId = '';
+      peerId = 0;
+      listingId = '';
+      propertyTitle = '';
+      address = '';
+      imageAsset = '';
+      purpose = 'rent';
+      currency = 'USD';
+      city = '';
+      state = '';
+      country = '';
+      listingCode = '';
     }
     _loadUserAndFetch();
     // _seedMessages();
@@ -209,6 +250,8 @@ class ChatController extends GetxController {
         final chatResponse = GetAllMessageChatModel.fromJson(body);
 
         if (chatResponse.success == true) {
+          enquiryStatus.value =
+              (chatResponse.data?.status ?? 'open').toLowerCase();
           final items = chatResponse.data?.items ?? [];
           // API latest-first deta hai → reverse for oldest-first display
           getAllMessages.assignAll(items.reversed.toList());
@@ -316,6 +359,17 @@ class ChatController extends GetxController {
     }
   }
 
+  Future<void> pickDocument() async {
+    final result = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png', 'webp'],
+    );
+    final path = result?.files.single.path;
+    if (path != null && path.isNotEmpty) {
+      await sendImageMessage(File(path));
+    }
+  }
+
 
   // ─── NEW: Image message bhejne ka method ─────────────────────────
   Future<void> sendImageMessage(File imageFile) async {
@@ -371,6 +425,7 @@ class ChatController extends GetxController {
         final data = body['data'];
         final newId = data?['id'] as int?;
         final attachmentUrl = data?['attachmentUrl']?.toString();   // 👈 response key
+        final attachmentType = data?['attachmentType']?.toString();
 
         if (newId != null) {
           final idx = getAllMessages.indexWhere((m) => m.id == tempItem.id);
@@ -382,8 +437,10 @@ class ChatController extends GetxController {
               content: '',
               isRead: tempItem.isRead,
               createdAt: tempItem.createdAt,
+              attachmentUrl: attachmentUrl,
+              attachmentType: attachmentType,
               attachment: attachmentUrl?.isNotEmpty == true
-                  ? AppConstant.imageUrl + attachmentUrl!
+                  ? null
                   : tempItem.attachment,
             );
           }

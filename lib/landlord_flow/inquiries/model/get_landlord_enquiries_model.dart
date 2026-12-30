@@ -118,18 +118,47 @@ class Items {
 class Listing {
   String? listingId;
   String? title;
+  String? purpose;
+  double? salePrice;
+  String? currency;
+  String? city;
+  String? state;
+  String? country;
 
-  Listing({this.listingId, this.title});
+  Listing({
+    this.listingId,
+    this.title,
+    this.purpose,
+    this.salePrice,
+    this.currency,
+    this.city,
+    this.state,
+    this.country,
+  });
 
   Listing.fromJson(Map<String, dynamic> json) {
-    listingId = json['listingId'];
+    listingId = json['listingId']?.toString() ?? json['id']?.toString();
     title = json['title'];
+    purpose = json['purpose']?.toString();
+    salePrice = json['salePrice'] != null
+        ? double.tryParse(json['salePrice'].toString())
+        : null;
+    currency = json['currency']?.toString();
+    city = json['city']?.toString();
+    state = json['state']?.toString();
+    country = json['country']?.toString();
   }
 
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> data = new Map<String, dynamic>();
     data['listingId'] = this.listingId;
     data['title'] = this.title;
+    data['purpose'] = this.purpose;
+    data['salePrice'] = this.salePrice;
+    data['currency'] = this.currency;
+    data['city'] = this.city;
+    data['state'] = this.state;
+    data['country'] = this.country;
     return data;
   }
 }

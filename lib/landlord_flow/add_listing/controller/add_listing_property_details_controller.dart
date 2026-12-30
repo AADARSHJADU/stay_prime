@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:stay_prime/landlord_flow/add_listing/controller/add_listing_basic_controller.dart';
 import 'package:stay_prime/landlord_flow/add_listing/screen/add_listing_photos_screen.dart';
 import 'package:stay_prime/utils/images.dart';
+import 'package:stay_prime/utils/listing_utils.dart';
 
 import '../../../utils/app_constant.dart';
 import '../model/amenities_model.dart';
@@ -34,6 +36,13 @@ class AddListingPropertyDetailsController extends GetxController {
   final areaController = TextEditingController(text: '120');
   final rentController = TextEditingController(text: '85');
   final depositController = TextEditingController(text: '85');
+  final salePriceController = TextEditingController();
+  final titleSurveyController = TextEditingController();
+  final videoUrlController = TextEditingController();
+  final RxString currency = 'USD'.obs;
+  final RxString landUseType = ''.obs;
+  final RxString roadAccess = ''.obs;
+  final RxList<String> selectedUtilities = <String>[].obs;
   final RxString selectedBedroom = '2 BHK'.obs;
   final RxString selectedBathroom = '3'.obs;
   final Rx<PropertyLayoutOption> layout = PropertyLayoutOption.bhk2.obs;
@@ -42,6 +51,22 @@ class AddListingPropertyDetailsController extends GetxController {
   final RxString rentPeriod = 'per_month'.obs;
   // final Rx<DateTime> availableFrom = DateTime(2024, 5, 25).obs;
   Rx<DateTime> availableFrom = DateTime.now().obs;
+
+  bool get isSale {
+    try {
+      return Get.find<AddListingBasicController>().isSale;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void toggleUtility(String utility) {
+    if (selectedUtilities.contains(utility)) {
+      selectedUtilities.remove(utility);
+    } else {
+      selectedUtilities.add(utility);
+    }
+  }
 
   final RxList<AmenityOption> amenities = <AmenityOption>[
     AmenityOption(id: 'wifi', label: 'Wifi', iconPath: ProjectImages.wifiWithoutBg,selected: true ),
@@ -64,6 +89,15 @@ class AddListingPropertyDetailsController extends GetxController {
     '4+ BHK',
   ];
 
+  static const List<String> saleBedrooms = [
+    'None',
+    'Studio',
+    '1 BHK',
+    '2 BHK',
+    '3 BHK',
+    '4+ BHK',
+  ];
+
   static const List<String> bathrooms = [
     '1',
     '2',
@@ -71,8 +105,42 @@ class AddListingPropertyDetailsController extends GetxController {
     '4',
     '5',
   ];
-  static const List<String> areaUnits = ['sq ft', 'sq m'];
+
+  static const List<String> saleBathrooms = [
+    '0',
+    '1',
+    '2',
+    '3',
+    '4',
+    '5',
+  ];
+
+  static const List<String> areaUnits = ['sq ft', 'sq m', 'acres', 'hectares'];
   static const List<String> rentPeriods = ['per_month', 'per_week', 'per_day'];
+  static const List<String> currencies = ['USD', 'XAF', 'EUR', 'GBP', 'INR'];
+  static const List<String> landUseTypes = [
+    '',
+    'residential',
+    'commercial',
+    'agricultural',
+    'industrial',
+    'mixed_use',
+  ];
+  static const List<String> roadAccessOptions = [
+    '',
+    'paved',
+    'unpaved',
+    'highway',
+    'private',
+    'none',
+  ];
+  static const List<String> utilityOptions = [
+    'Water',
+    'Electricity',
+    'Sewage',
+    'Gas',
+    'Internet',
+  ];
 
   final RxList<AmenitiesDataModel> amenitiesList =
       <AmenitiesDataModel>[].obs;
@@ -153,6 +221,26 @@ class AddListingPropertyDetailsController extends GetxController {
   }
 
   void onNext() {
+    if (isSale) {
+      final price = double.tryParse(salePriceController.text.trim()) ?? 0;
+      if (price <= 0) {
+        Get.snackbar(
+          'Sale Price',
+          'Please enter a valid sale price',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        return;
+      }
+      final area = double.tryParse(areaController.text.trim()) ?? 0;
+      if (area <= 0) {
+        Get.snackbar(
+          'Property Area',
+          'Please enter a valid property area',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        return;
+      }
+    }
     // Pass edit mode data to next screen
     Get.to(
       () => AddListingPhotosScreen(),
@@ -165,6 +253,9 @@ class AddListingPropertyDetailsController extends GetxController {
     areaController.dispose();
     rentController.dispose();
     depositController.dispose();
+    salePriceController.dispose();
+    titleSurveyController.dispose();
+    videoUrlController.dispose();
     super.onClose();
   }
   
@@ -185,11 +276,40 @@ class AddListingPropertyDetailsController extends GetxController {
         areaController.text = listingData['propertyArea']?.toString() ?? '';
         rentController.text = listingData['rentPrice']?.toString() ?? '';
         depositController.text = listingData['securityDeposit']?.toString() ?? '';
-        
-        selectedBedroom.value = listingData['roomDetails']?.toString() ?? '2 BHK';
+        salePriceController.text = listingData['salePrice']?.toString() ?? '';
+        titleSurveyController.text = listingData['titleSurveyInfo']?.toString() ?? '';
+        videoUrlController.text = listingData['videoUrl']?.toString() ?? '';
+
+        final rawCurrency = listingData['currency']?.toString().toUpperCase();
+        if (rawCurrency != null && currencies.contains(rawCurrency)) {
+          currency.value = rawCurrency;
+        }
+        final rawLandUse = listingData['landUseType']?.toString().toLowerCase() ?? '';
+        if (landUseTypes.contains(rawLandUse)) {
+          landUseType.value = rawLandUse;
+        }
+        final rawRoadAccess = listingData['roadAccess']?.toString().toLowerCase() ?? '';
+        if (roadAccessOptions.contains(rawRoadAccess)) {
+          roadAccess.value = rawRoadAccess;
+        }
+        selectedUtilities.assignAll(
+          ListingUtils.parseStringList(listingData['utilities']),
+        );
+
+        final roomDetails = listingData['roomDetails']?.toString();
+        final bedroomCount = listingData['bedrooms'];
+        if (roomDetails != null && roomDetails.isNotEmpty) {
+          selectedBedroom.value = roomDetails;
+        } else if (bedroomCount != null) {
+          final bInt = int.tryParse(bedroomCount.toString()) ?? 0;
+          selectedBedroom.value = bInt == 0
+              ? 'None'
+              : (bInt >= 4 ? '4+ BHK' : '$bInt BHK');
+        }
         selectedBathroom.value = listingData['bathrooms']?.toString() ?? '1';
-        
-        areaUnit.value = listingData['propertyUnit'] ?? 'sq ft';
+
+        final rawUnit = listingData['propertyUnit']?.toString() ?? 'sq ft';
+        areaUnit.value = areaUnits.contains(rawUnit) ? rawUnit : 'sq ft';
         rentPeriod.value = listingData['rentPriceUnit'] ?? 'per_month';
         
         // Furnishing status

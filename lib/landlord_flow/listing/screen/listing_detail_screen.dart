@@ -6,6 +6,7 @@ import 'package:stay_prime/landlord_flow/listing/controller/listing_detail_contr
 import 'package:stay_prime/utils/app_color.dart';
 import 'package:stay_prime/utils/app_constant.dart';
 import 'package:stay_prime/utils/images.dart';
+import 'package:stay_prime/utils/listing_utils.dart';
 
 import '../model/view_listing_model.dart';
 
@@ -87,10 +88,31 @@ class ListingDetailScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _summaryCard(d),
+              if (d.status == 'rejected' &&
+                  (d.rejectionReason ?? '').isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _rejectionBanner(d.rejectionReason!),
+              ],
+              if (controller.isActivelyBoosted || controller.canBoost) ...[
+                const SizedBox(height: 12),
+                _boostBanner(d),
+              ],
+              if (controller.isSale &&
+                  d.status == 'approved' &&
+                  d.isArchived != true) ...[
+                const SizedBox(height: 12),
+                _saleStatusCard(d),
+              ],
               const SizedBox(height: 12),
               _statsRow(d),
               const SizedBox(height: 12),
               _propertyDetailsCard(d),
+              if (controller.isSale &&
+                  d.saleDocuments != null &&
+                  d.saleDocuments!.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _authorityDocumentsCard(d.saleDocuments!),
+              ],
               const SizedBox(height: 16),
               _recentInquiriesSection(d),
             ],
@@ -424,7 +446,9 @@ class ListingDetailScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Security Deposit : XAF ${(double.tryParse(d.securityDeposit?.toString() ?? '')?.toInt().toString()) ?? d.securityDeposit ?? 'N/A'}',
+                  controller.isSale
+                      ? '${ListingUtils.formatSaleStatus(d.saleStatus)} • ${ListingUtils.formatSellerType(d.sellerType)}'
+                      : 'Security Deposit : XAF ${(double.tryParse(d.securityDeposit?.toString() ?? '')?.toInt().toString()) ?? d.securityDeposit ?? 'N/A'}',
                   style: GoogleFonts.poppins(
                     color: AppColor.textColor,
                     fontSize: 11,
@@ -814,30 +838,62 @@ class ListingDetailScreen extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           _detailRow(
+            'Listing Purpose',
+            controller.isSale ? 'For Sale' : 'For Rent',
+          ),
+          _detailRow(
             'Property Type',
             d.propertyType?.name ?? d.roomDetails ?? 'N/A',
-          ),
-          // _detailRow('Furnishing Status', d.furnishingStatus ?? 'N/A'),
-          _detailRow(
-            'Furnishing Status',
-            d.furnishingStatus != null && d.furnishingStatus!.isNotEmpty
-                ? d.furnishingStatus![0].toUpperCase() +
-                      d.furnishingStatus!.substring(1).toLowerCase()
-                : 'N/A',
           ),
           _detailRow(
             'Property Area',
             '${(double.tryParse(d.propertyArea?.toString() ?? '')?.toInt().toString()) ?? d.propertyArea ?? 'N/A'} ${d.propertyUnit ?? ''}',
           ),
-          _detailRow(
-            'Rent Price',
-            'XAF ${(double.tryParse(d.rentPrice?.toString() ?? '')?.toInt().toString()) ?? d.rentPrice ?? 'N/A'}',
-          ),
-          _detailRow(
-            'Security Deposit',
-            'XAF ${(double.tryParse(d.securityDeposit?.toString() ?? '')?.toInt().toString()) ?? d.securityDeposit ?? 'N/A'}',
-          ),
-          _detailRow('Available From', controller.availableFromFormatted),
+          if (controller.isSale) ...[
+            _detailRow('Sale Price', controller.price),
+            _detailRow(
+              'Sale Status',
+              ListingUtils.formatSaleStatus(d.saleStatus),
+            ),
+            _detailRow(
+              'Seller Role',
+              ListingUtils.formatSellerType(d.sellerType),
+            ),
+            if (d.bedrooms != null)
+              _detailRow('Bedrooms', '${d.bedrooms}'),
+            if (d.bathrooms != null)
+              _detailRow('Bathrooms', '${d.bathrooms}'),
+            if ((d.landUseType ?? '').isNotEmpty)
+              _detailRow(
+                'Land Use Type',
+                d.landUseType!.replaceAll('_', ' '),
+              ),
+            if ((d.roadAccess ?? '').isNotEmpty)
+              _detailRow('Road Access', d.roadAccess!),
+            if (d.utilities != null && d.utilities!.isNotEmpty)
+              _detailRow('Utilities', d.utilities!.join(', ')),
+            if ((d.titleSurveyInfo ?? '').isNotEmpty)
+              _detailRow('Title / Survey', d.titleSurveyInfo!),
+            if ((d.videoUrl ?? '').isNotEmpty)
+              _detailRow('Video Tour', d.videoUrl!),
+          ] else ...[
+            _detailRow(
+              'Furnishing Status',
+              d.furnishingStatus != null && d.furnishingStatus!.isNotEmpty
+                  ? d.furnishingStatus![0].toUpperCase() +
+                        d.furnishingStatus!.substring(1).toLowerCase()
+                  : 'N/A',
+            ),
+            _detailRow(
+              'Rent Price',
+              'XAF ${(double.tryParse(d.rentPrice?.toString() ?? '')?.toInt().toString()) ?? d.rentPrice ?? 'N/A'}',
+            ),
+            _detailRow(
+              'Security Deposit',
+              'XAF ${(double.tryParse(d.securityDeposit?.toString() ?? '')?.toInt().toString()) ?? d.securityDeposit ?? 'N/A'}',
+            ),
+            _detailRow('Available From', controller.availableFromFormatted),
+          ],
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -904,6 +960,234 @@ class ListingDetailScreen extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _rejectionBanner(String reason) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xffFEF2F2),
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(color: const Color(0xffFECACA)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.error_outline, color: Color(0xffDC2626), size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Listing Rejected',
+                  style: GoogleFonts.poppins(
+                    color: const Color(0xffDC2626),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  reason,
+                  style: GoogleFonts.poppins(
+                    color: AppColor.textColor,
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _boostBanner(ViewListingDataModel d) {
+    final boosted = controller.isActivelyBoosted;
+    final days = ListingUtils.boostDaysRemaining(d.boostExpiresAt);
+    final planName = d.boostPlan?.name ?? 'Boost Plan';
+
+    return _cardShell(
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: boosted
+                  ? const Color(0xffFEF3C7)
+                  : AppColor.primaryColor.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(
+              Icons.bolt,
+              color: boosted ? const Color(0xffB45309) : AppColor.primaryColor,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  boosted ? 'Boost Active ($planName)' : 'Boost This Property',
+                  style: GoogleFonts.poppins(
+                    color: AppColor.textColor,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  boosted
+                      ? (days > 0
+                          ? 'Expires in $days day(s)'
+                          : 'Boost active')
+                      : 'Get higher visibility in search & featured sections',
+                  style: GoogleFonts.poppins(
+                    color: const Color(0xff6B7280),
+                    fontSize: 10,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (controller.canBoost)
+            ElevatedButton(
+              onPressed: controller.openBoostProperty,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColor.primaryColor,
+                foregroundColor: Colors.white,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6)),
+              ),
+              child: Text(
+                'Boost',
+                style: GoogleFonts.poppins(
+                    fontSize: 11, fontWeight: FontWeight.w600),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _saleStatusCard(ViewListingDataModel d) {
+    final current = (d.saleStatus ?? 'for_sale').toLowerCase();
+    return _cardShell(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Sale Availability Status',
+            style: GoogleFonts.poppins(
+              color: AppColor.textColor,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              for (final opt in const [
+                ('for_sale', 'For Sale'),
+                ('under_offer', 'Under Offer'),
+                ('sold', 'Sold'),
+              ])
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(right: opt.$1 == 'sold' ? 0 : 6),
+                    child: InkWell(
+                      onTap: current == opt.$1
+                          ? null
+                          : () => controller.updateSaleStatus(opt.$1),
+                      borderRadius: BorderRadius.circular(6),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: current == opt.$1
+                              ? AppColor.primaryColor
+                              : const Color(0xffF3F4F6),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          opt.$2,
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: current == opt.$1
+                                ? Colors.white
+                                : AppColor.textColor,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _authorityDocumentsCard(List<SaleDocumentItem> docs) {
+    return _cardShell(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Private Authority / Ownership Documents',
+            style: GoogleFonts.poppins(
+              color: AppColor.textColor,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ...docs.map(
+            (doc) => InkWell(
+              onTap: () => controller.downloadAuthorityDocument(doc),
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xffF8FAFC),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: const Color(0xffE2E8F0)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.description_outlined,
+                        color: AppColor.primaryColor, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        doc.originalName ?? 'Authority Document',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: AppColor.textColor,
+                        ),
+                      ),
+                    ),
+                    Icon(Icons.download_outlined,
+                        color: AppColor.primaryColor, size: 18),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
       ),

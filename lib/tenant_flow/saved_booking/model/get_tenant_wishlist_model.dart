@@ -83,9 +83,9 @@ class GetTenantWishlist{
   String? status;
   int? approvedBy;
   String? approvedAt;
-  Null? rejectedBy;
-  Null? rejectedAt;
-  Null? rejectionReason;
+  int? rejectedBy;
+  String? rejectedAt;
+  String? rejectionReason;
   int? reviewsCount;
   int? viewsCount;
   int? favCount;
@@ -94,9 +94,15 @@ class GetTenantWishlist{
   bool? isArchived;
   bool? isFeatured;
   bool? isTrending;
+  String? purpose;
+  String? salePrice;
+  String? currency;
+  String? saleStatus;
+  int? bedrooms;
+  String? landUseType;
   String? createdAt;
   String? updatedAt;
-  Null? deletedAt;
+  String? deletedAt;
   List<Images>? images;
   ListingType? listingType;
   ListingType? propertyType;
@@ -143,6 +149,12 @@ class GetTenantWishlist{
         this.isArchived,
         this.isFeatured,
         this.isTrending,
+        this.purpose,
+        this.salePrice,
+        this.currency,
+        this.saleStatus,
+        this.bedrooms,
+        this.landUseType,
         this.createdAt,
         this.updatedAt,
         this.deletedAt,
@@ -183,9 +195,9 @@ class GetTenantWishlist{
     status = json['status'];
     approvedBy = json['approvedBy'];
     approvedAt = json['approvedAt'];
-    rejectedBy = json['rejectedBy'];
-    rejectedAt = json['rejectedAt'];
-    rejectionReason = json['rejectionReason'];
+    rejectedBy = int.tryParse(json['rejectedBy']?.toString() ?? '');
+    rejectedAt = json['rejectedAt']?.toString();
+    rejectionReason = json['rejectionReason']?.toString();
     reviewsCount = json['reviewsCount'];
     viewsCount = json['viewsCount'];
     favCount = json['favCount'];
@@ -194,9 +206,15 @@ class GetTenantWishlist{
     isArchived = json['isArchived'];
     isFeatured = json['isFeatured'];
     isTrending = json['isTrending'];
+    purpose = json['purpose']?.toString();
+    salePrice = json['salePrice']?.toString();
+    currency = json['currency']?.toString();
+    saleStatus = json['saleStatus']?.toString();
+    bedrooms = int.tryParse(json['bedrooms']?.toString() ?? '');
+    landUseType = json['landUseType']?.toString();
     createdAt = json['createdAt'];
     updatedAt = json['updatedAt'];
-    deletedAt = json['deletedAt'];
+    deletedAt = json['deletedAt']?.toString();
     if (json['images'] != null) {
       images = <Images>[];
       json['images'].forEach((v) {
@@ -254,6 +272,12 @@ class GetTenantWishlist{
     data['isArchived'] = this.isArchived;
     data['isFeatured'] = this.isFeatured;
     data['isTrending'] = this.isTrending;
+    data['purpose'] = this.purpose;
+    data['salePrice'] = this.salePrice;
+    data['currency'] = this.currency;
+    data['saleStatus'] = this.saleStatus;
+    data['bedrooms'] = this.bedrooms;
+    data['landUseType'] = this.landUseType;
     data['createdAt'] = this.createdAt;
     data['updatedAt'] = this.updatedAt;
     data['deletedAt'] = this.deletedAt;

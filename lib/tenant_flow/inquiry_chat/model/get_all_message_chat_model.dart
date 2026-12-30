@@ -23,12 +23,14 @@ class GetAllMessageChatModel {
 }
 
 class GetAllMessageChatDataModel {
+  String? status;
   List<Items>? items;
   Pagination? pagination;
 
-  GetAllMessageChatDataModel({this.items, this.pagination});
+  GetAllMessageChatDataModel({this.status, this.items, this.pagination});
 
   GetAllMessageChatDataModel.fromJson(Map<String, dynamic> json) {
+    status = json['status']?.toString();
     if (json['items'] != null) {
       items = <Items>[];
       json['items'].forEach((v) {
@@ -42,6 +44,7 @@ class GetAllMessageChatDataModel {
 
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> data = new Map<String, dynamic>();
+    data['status'] = this.status;
     if (this.items != null) {
       data['items'] = this.items!.map((v) => v.toJson()).toList();
     }

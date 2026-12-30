@@ -31,12 +31,14 @@ class TenantFilterScreen extends StatelessWidget {
           onPressed: Get.back,
         ),
         centerTitle: true,
-        title: Text(
-          'Filters',
-          style: GoogleFonts.poppins(
-            color: Colors.white,
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
+        title: Obx(
+          () => Text(
+            controller.isSaleMode ? 'Buy Filters' : 'Filters',
+            style: GoogleFonts.poppins(
+              color: Colors.white,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ),
@@ -79,329 +81,287 @@ class TenantFilterScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  _bgShadow(
-                    Column(
+                  Obx(() {
+                    if (controller.isSaleMode) {
+                      return _buildSaleFilterSections(controller);
+                    }
+                    return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _sectionTitle(
-                          'Price Range (Per month)',
-                          ProjectImages.priceRange,
-                        ),
-                        Obx(
-                          () => RangeSlider(
-                            values: RangeValues(
-                              controller.minPrice.value,
-                              controller.maxPrice.value,
-                            ),
-                            min: TenantFilterController.priceMin,
-                            max: TenantFilterController.priceMax,
-                            // min: 200,
-                            // max: 3000,
-                            activeColor: AppColor.primaryColor,
-                            onChanged: (v) {
-                              controller.minPrice.value = v.start;
-                              controller.maxPrice.value = v.end;
-                            },
-                          ),
-                        ),
-                        Obx(
-                          () => Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        _bgShadow(
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'XAF ${controller.minPrice.value.toInt()}',
-                                style: _labelStyle(),
+                              _sectionTitle(
+                                'Price Range (Per month)',
+                                ProjectImages.priceRange,
                               ),
-                              Text(
-                                'XAF ${controller.maxPrice.value.toInt()}',
-                                style: _labelStyle(),
+                              Obx(
+                                () => RangeSlider(
+                                  values: RangeValues(
+                                    controller.minPrice.value,
+                                    controller.maxPrice.value,
+                                  ),
+                                  min: TenantFilterController.priceMin,
+                                  max: TenantFilterController.priceMax,
+                                  activeColor: AppColor.primaryColor,
+                                  onChanged: (v) {
+                                    controller.minPrice.value = v.start;
+                                    controller.maxPrice.value = v.end;
+                                  },
+                                ),
                               ),
+                              Obx(
+                                () => Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      'XAF ${controller.minPrice.value.toInt()}',
+                                      style: _labelStyle(),
+                                    ),
+                                    Text(
+                                      'XAF ${controller.maxPrice.value.toInt()}',
+                                      style: _labelStyle(),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: TenantFilterController.priceChips
+                                    .map(
+                                      (c) => Obx(
+                                        () => _chip(
+                                          c,
+                                          controller.selectedPriceChip.value == c,
+                                          () => controller.selectPriceChip(c),
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                              ),
+                              const SizedBox(height: 8),
                             ],
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: TenantFilterController.priceChips
-                              .map(
-                                (c) => Obx(
-                                  () => _chip(
-                                    c,
-                                    controller.selectedPriceChip.value == c,
-                                    () => controller.selectPriceChip(c),
+                        const SizedBox(height: 20),
+                        _bgShadow(
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _sectionTitle(
+                                'Property Type',
+                                ProjectImages.propertyType,
+                              ),
+                              const SizedBox(height: 8),
+                              Obx(() {
+                                if (TenantFilterController.propertyTypesNew.isEmpty) {
+                                  return Center(
+                                    child: CircularProgressIndicator(
+                                      color: AppColor.primaryColor,
+                                      strokeWidth: 3,
+                                    ),
+                                  );
+                                }
+                                return SizedBox(
+                                  height: 70,
+                                  child: ListView.separated(
+                                    scrollDirection: Axis.horizontal,
+                                    itemCount: TenantFilterController.propertyTypesNew.length,
+                                    separatorBuilder: (_, __) => const SizedBox(width: 10),
+                                    itemBuilder: (_, i) {
+                                      final t = TenantFilterController.propertyTypesNew[i];
+                                      return Obx(() => _propertyTypeCard(
+                                            controller,
+                                            t,
+                                            controller.selectedPropertyTypeId.value == t.id,
+                                          ));
+                                    },
                                   ),
-                                ),
-                              )
-                              .toList(),
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  _bgShadow(
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _sectionTitle(
-                          'Property Type',
-                          ProjectImages.propertyType,
-                        ),
-                        const SizedBox(height: 8),
-                        // SizedBox(
-                        //   height: 70,
-                        //   child: Obx((){
-                        //     return ListView.separated(
-                        //       scrollDirection: Axis.horizontal,
-                        //       itemCount: TenantFilterController.propertyTypesNew.length,
-                        //       separatorBuilder: (_, _) =>
-                        //       const SizedBox(width: 10),
-                        //       itemBuilder: (_, i) {
-                        //         final t = TenantFilterController.propertyTypesNew[i];
-                        //         return _propertyTypeCard(
-                        //             controller,
-                        //             t,
-                        //             controller.selectedPropertyTypeId.value == t.id,
-                        //           // t,
-                        //           // controller.selectedPropertyType.value == t,
-                        //         );
-                        //       },
-                        //     );
-                        //   }),
-                        // ),
-                        // const SizedBox(height: 8),
-                        // Controller mein
-                        Obx(() {
-                          if (TenantFilterController.propertyTypesNew.isEmpty) {
-                            return  Center(child: CircularProgressIndicator(
-                              color: AppColor.primaryColor,strokeWidth: 3,));
-                          }
-                          return SizedBox(
-                            height: 70,
-                            child: ListView.separated(
-                              scrollDirection: Axis.horizontal,
-                              itemCount: TenantFilterController.propertyTypesNew.length,
-                              separatorBuilder: (_, __) => const SizedBox(width: 10),
-                              itemBuilder: (_, i) {
-                                final t = TenantFilterController.propertyTypesNew[i];
-                                return Obx(() => _propertyTypeCard(
-                                  controller,
-                                  t,
-                                  controller.selectedPropertyTypeId.value == t.id,
-                                ));
-                              },
-                            ),
-                          );
-                        }),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  _bgShadow(
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _sectionTitle(
-                          'Room Details',
-                          ProjectImages.roomDetails,
-                        ),
-                        const SizedBox(height: 5),
-                        Text('Bedrooms', style: _subLabel()),
-                        const SizedBox(height: 8),
-                        Obx(
-                          () => Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: TenantFilterController.bedrooms
-                                .map(
-                                  (b) => _chip(
-                                    b,
-                                    controller.selectedBedroom.value == b,
-                                    () => controller.selectedBedroom.value = b,
-                                  ),
-                                )
-                                .toList(),
+                                );
+                              }),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 12),
-                        Text('Bathrooms', style: _subLabel()),
-                        const SizedBox(height: 8),
-                        Obx(
-                          () => Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: TenantFilterController.bathrooms
-                                .map(
-                                  (b) => _chip(
-                                    b,
-                                    controller.selectedBathroom.value == b,
-                                    () => controller.selectedBathroom.value = b,
-                                  ),
-                                )
-                                .toList(),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  _bgShadow(
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _sectionTitle(
-                          'Furnishing Status',
-                          ProjectImages.furnished,
-                        ),
-                        const SizedBox(height: 10),
-                        Obx(
-                          () => Wrap(
-                            spacing: 8,
-                            runSpacing: 10,
-                            children: TenantFilterController.furnishing
-                                .map(
-                                  (f) => _chip(
-                                    f,
-                                    controller.selectedFurnishing.value == f,
-                                    () =>
-                                        controller.selectedFurnishing.value = f,
-                                  ),
-                                )
-                                .toList(),
-                          ),
-                        ),
-                        SizedBox(height: 8),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  _bgShadow(
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _sectionTitle('Availability', ProjectImages.shortDay),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Expanded(child: _availableFromField(controller)),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Obx(
-                                () => _dropdown(
-                                  'Duration',
-                                  controller.selectedDuration.value,
-                                  TenantFilterController.durations,
-                                  (v) => controller.selectedDuration.value = v!,
+                        const SizedBox(height: 20),
+                        _bgShadow(
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _sectionTitle(
+                                'Room Details',
+                                ProjectImages.roomDetails,
+                              ),
+                              const SizedBox(height: 5),
+                              Text('Bedrooms', style: _subLabel()),
+                              const SizedBox(height: 8),
+                              Obx(
+                                () => Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: TenantFilterController.bedrooms
+                                      .map(
+                                        (b) => _chip(
+                                          b,
+                                          controller.selectedBedroom.value == b,
+                                          () => controller.selectedBedroom.value = b,
+                                        ),
+                                      )
+                                      .toList(),
                                 ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 12),
+                              Text('Bathrooms', style: _subLabel()),
+                              const SizedBox(height: 8),
+                              Obx(
+                                () => Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: TenantFilterController.bathrooms
+                                      .map(
+                                        (b) => _chip(
+                                          b,
+                                          controller.selectedBathroom.value == b,
+                                          () => controller.selectedBathroom.value = b,
+                                        ),
+                                      )
+                                      .toList(),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
+                          ),
                         ),
-                        SizedBox(height: 8),
-                        Obx(() {
-                          if (!controller.showAvailabilityCalendar.value) {
-                            return const SizedBox.shrink();
-                          }
-                          return Padding(
-                            padding: const EdgeInsets.only(top: 12),
-                            child: TenantDesignCalendar(
-                              focusedMonth: controller.calendarMonth.value,
-                              selectedDate: controller.availableFrom.value,
-                              onDaySelected: controller.selectAvailableDate,
-                              onMonthChanged: (m) =>
-                                  controller.calendarMonth.value = m,
-                            ),
-                          );
-                        }),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  _bgShadow(
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _sectionTitle('Amenities', ProjectImages.amenities),
-                        const SizedBox(height: 10),
-                        Obx(
-                              () => Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: TenantFilterController.amentiesNew.map((a) {
-                                  return Obx(() {
-                                    final isSelected = controller.selectedAmenitiesNew.contains(a.id);
+                        const SizedBox(height: 20),
+                        _bgShadow(
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _sectionTitle(
+                                'Furnishing Status',
+                                ProjectImages.furnished,
+                              ),
+                              const SizedBox(height: 10),
+                              Obx(
+                                () => Wrap(
+                                  spacing: 8,
+                                  runSpacing: 10,
+                                  children: TenantFilterController.furnishing
+                                      .map(
+                                        (f) => _chip(
+                                          f,
+                                          controller.selectedFurnishing.value == f,
+                                          () => controller.selectedFurnishing.value = f,
+                                        ),
+                                      )
+                                      .toList(),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        _bgShadow(
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _sectionTitle('Availability', ProjectImages.shortDay),
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Expanded(child: _availableFromField(controller)),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Obx(
+                                      () => _dropdown(
+                                        'Duration',
+                                        controller.selectedDuration.value,
+                                        TenantFilterController.durations,
+                                        (v) => controller.selectedDuration.value = v!,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Obx(() {
+                                if (!controller.showAvailabilityCalendar.value) {
+                                  return const SizedBox.shrink();
+                                }
+                                return Padding(
+                                  padding: const EdgeInsets.only(top: 12),
+                                  child: TenantDesignCalendar(
+                                    focusedMonth: controller.calendarMonth.value,
+                                    selectedDate: controller.availableFrom.value,
+                                    onDaySelected: controller.selectAvailableDate,
+                                    onMonthChanged: (m) =>
+                                        controller.calendarMonth.value = m,
+                                  ),
+                                );
+                              }),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        _bgShadow(
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _sectionTitle('Amenities', ProjectImages.amenities),
+                              const SizedBox(height: 10),
+                              Obx(
+                                () => Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: TenantFilterController.amentiesNew.map((a) {
+                                    return Obx(() {
+                                      final isSelected = controller.selectedAmenitiesNew.contains(a.id);
+                                      return _chip(
+                                        a.name ?? '',
+                                        isSelected,
+                                        () => controller.toggleAmenityNew(a.id ?? 0),
+                                      );
+                                    });
+                                  }).toList(),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        _bgShadow(
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _sectionTitle(
+                                'Listing Type',
+                                ProjectImages.listingType,
+                              ),
+                              const SizedBox(height: 13),
+                              Obx(
+                                () => Wrap(
+                                  spacing: 8,
+                                  runSpacing: 10,
+                                  children: TenantFilterController.listingTypesNew.map((item) {
                                     return _chip(
-                                      a.name ?? '',
-                                      isSelected,
-                                          () => controller.toggleAmenityNew(a.id ?? 0),
+                                      item.name ?? '',
+                                      controller.selectedListingTypeId.value == item.id,
+                                      () => controller.toggleListingType(item.id!),
                                     );
-                                  });
-                                }).toList(),
+                                  }).toList(),
+                                ),
                               ),
-                        ),
-                        // Obx(
-                        //   () => Wrap(
-                        //     spacing: 8,
-                        //     runSpacing: 8,
-                        //     children: TenantFilterController.amenities
-                        //         .map(
-                        //           (a) => _chip(
-                        //             a,
-                        //             controller.selectedAmenities.contains(a),
-                        //             () => controller.toggleAmenity(a),
-                        //           ),
-                        //         )
-                        //         .toList(),
-                        //   ),
-                        // ),
-                        SizedBox(height: 8),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  _bgShadow(
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _sectionTitle(
-                          'Listing Type',
-                          ProjectImages.listingType,
-                        ),
-                        SizedBox(height: 13),
-                        // Obx(
-                        //   () => Wrap(
-                        //     spacing: 8,
-                        //     runSpacing: 10,
-                        //     children: TenantFilterController.listingTypesNew
-                        //         .map(
-                        //           (t) => _chip(
-                        //             t,
-                        //             controller.selectedListingTypes.contains(t),
-                        //             () => controller.toggleListingType(t),
-                        //           ),
-                        //         )
-                        //         .toList(),
-                        //   ),
-                        // ),
-                        Obx(
-                              () => Wrap(
-                            spacing: 8,
-                            runSpacing: 10,
-                            children: TenantFilterController.listingTypesNew.map((item) {
-                              return _chip(
-                                item.name ?? '',
-                                controller.selectedListingTypeId.value == item.id,
-                                    () => controller.toggleListingType(item.id!),
-                              );
-                            }).toList(),
+                              const SizedBox(height: 8),
+                            ],
                           ),
                         ),
-                        SizedBox(height: 8),
                       ],
-                    ),
-                  ),
+                    );
+                  }),
                   const SizedBox(height: 20),
                   // _bgShadow(
                   //   Column(
@@ -547,6 +507,286 @@ class TenantFilterScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSaleFilterSections(TenantFilterController c) {
+    final opts = c.saleFilterOptions.value;
+    final bedroomChoices = opts.bedrooms.isNotEmpty
+        ? opts.bedrooms
+        : ['1', '2', '3', '4', '5'];
+    final bathroomChoices = opts.bathrooms.isNotEmpty
+        ? opts.bathrooms
+        : ['1', '2', '3', '4', '5'];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _bgShadow(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _sectionTitle('Asking Price Range (XAF)', ProjectImages.priceRange),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _numericFilterInput(
+                      c.minPriceTextController,
+                      'Min Price',
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _numericFilterInput(
+                      c.maxPriceTextController,
+                      'Max Price',
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        _bgShadow(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _sectionTitle('Property Type', ProjectImages.propertyType),
+              const SizedBox(height: 8),
+              if (TenantFilterController.propertyTypesNew.isEmpty)
+                Center(
+                  child: CircularProgressIndicator(
+                    color: AppColor.primaryColor,
+                    strokeWidth: 3,
+                  ),
+                )
+              else
+                SizedBox(
+                  height: 70,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: TenantFilterController.propertyTypesNew.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 10),
+                    itemBuilder: (_, i) {
+                      final t = TenantFilterController.propertyTypesNew[i];
+                      return Obx(() => _propertyTypeCard(
+                            c,
+                            t,
+                            c.selectedPropertyTypeId.value == t.id,
+                          ));
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        _bgShadow(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _sectionTitle('Category', ProjectImages.listingType),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 10,
+                children: TenantFilterController.listingTypesNew.map((item) {
+                  return _chip(
+                    item.name ?? '',
+                    c.selectedListingTypeId.value == item.id,
+                    () => c.toggleListingType(item.id!),
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+        ),
+        if (opts.country.isNotEmpty || opts.city.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          _bgShadow(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _sectionTitle('Country & City', ProjectImages.location),
+                if (opts.country.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text('Country', style: _subLabel()),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: opts.country
+                        .map((val) => _chip(
+                              val,
+                              c.selectedCountry.value == val,
+                              () => c.selectedCountry.value =
+                                  c.selectedCountry.value == val ? '' : val,
+                            ))
+                        .toList(),
+                  ),
+                ],
+                if (opts.city.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text('City', style: _subLabel()),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: opts.city
+                        .map((val) => _chip(
+                              val,
+                              c.selectedCity.value == val,
+                              () => c.selectedCity.value =
+                                  c.selectedCity.value == val ? '' : val,
+                            ))
+                        .toList(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 20),
+        _bgShadow(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _sectionTitle('Area Range', ProjectImages.propertyType),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _numericFilterInput(
+                      c.minAreaTextController,
+                      'Min Area',
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _numericFilterInput(
+                      c.maxAreaTextController,
+                      'Max Area',
+                    ),
+                  ),
+                ],
+              ),
+              if (opts.landUseType.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Text('Land Use Type', style: _subLabel()),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: opts.landUseType
+                      .map((val) => _chip(
+                            val,
+                            c.selectedLandUseType.value == val,
+                            () => c.selectedLandUseType.value =
+                                c.selectedLandUseType.value == val ? '' : val,
+                          ))
+                      .toList(),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        _bgShadow(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _sectionTitle('Rooms & Bathrooms', ProjectImages.roomDetails),
+              const SizedBox(height: 8),
+              Text('Bedrooms', style: _subLabel()),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: bedroomChoices
+                    .map((b) => _chip(
+                          b,
+                          c.selectedSaleBedrooms.value == b,
+                          () => c.selectedSaleBedrooms.value =
+                              c.selectedSaleBedrooms.value == b ? '' : b,
+                        ))
+                    .toList(),
+              ),
+              const SizedBox(height: 12),
+              Text('Bathrooms', style: _subLabel()),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: bathroomChoices
+                    .map((b) => _chip(
+                          b,
+                          c.selectedBathroom.value == b,
+                          () => c.selectedBathroom.value =
+                              c.selectedBathroom.value == b ? '' : b,
+                        ))
+                    .toList(),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        _bgShadow(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _sectionTitle('Sort By', ProjectImages.listingType),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: const [
+                  ['newest', 'Newest'],
+                  ['oldest', 'Oldest'],
+                  ['price_asc', 'Price: Low-High'],
+                  ['price_desc', 'Price: High-Low'],
+                ].map((pair) {
+                  return _chip(
+                    pair[1],
+                    c.selectedSort.value == pair[0],
+                    () => c.selectedSort.value = pair[0],
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _numericFilterInput(TextEditingController ctrl, String hint) {
+    return Container(
+      height: 44,
+      decoration: BoxDecoration(
+        color: AppColor.whiteColor,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: const Color(0xffE5E7EB)),
+      ),
+      child: TextField(
+        controller: ctrl,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        style: GoogleFonts.poppins(
+          color: AppColor.textColor,
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+        ),
+        decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: GoogleFonts.poppins(
+            color: const Color(0xff9CA3AF),
+            fontSize: 12,
+          ),
+          border: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        ),
       ),
     );
   }

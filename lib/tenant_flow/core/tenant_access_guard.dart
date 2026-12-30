@@ -1,4 +1,8 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stay_prime/auth/screens/login_screen.dart';
 import 'package:stay_prime/tenant_flow/booking_bottom/controller/booking_bottom_controller.dart';
 import 'package:stay_prime/tenant_flow/chat/screen/tenant_landlord_chat_screen.dart';
@@ -9,6 +13,7 @@ import 'package:stay_prime/tenant_flow/booking/screen/tenant_confirm_pay_screen.
 import 'package:stay_prime/tenant_flow/property/screen/tenant_property_detail_screen.dart';
 import 'package:stay_prime/tenant_flow/subscription/screen/tenant_subscription_screen.dart';
 import 'package:stay_prime/tenant_flow/widgets/tenant_login_required_dialog.dart';
+import 'package:stay_prime/utils/app_constant.dart';
 
 class TenantAccessGuard {
   static TenantSessionService get _session => TenantSessionService.to;
@@ -148,6 +153,119 @@ class TenantAccessGuard {
    await _openChat(args);
   }
 
+  /// Opens or resumes a sale property conversation via `POST /enquiries/sale`.
+  /// Requires login and an active buyer/tenant subscription.
+  static Future<void> openSaleChat(Map<String, dynamic> args) async {
+    if (!_session.isLoggedIn.value) {
+      await _ensureLoggedIn(
+        message: 'Login to chat with the property seller.',
+        pending: TenantPendingAction(
+          type: TenantPendingType.saleChat,
+          data: args,
+        ),
+      );
+      return;
+    }
+
+    final hasSub = await _checkHasActiveSubscription();
+    if (!hasSub) {
+      _session.setPendingAction(
+        TenantPendingAction(type: TenantPendingType.saleChat, data: args),
+      );
+      await Get.to(
+        () => TenantSubscriptionScreen(),
+        arguments: {'whichCall': 'tenant'},
+      );
+      if (!_session.hasSubscription.value) {
+        _session.clearPendingAction();
+      }
+      return;
+    }
+
+    await _launchSaleConversation(args);
+  }
+
+  static Future<bool> _checkHasActiveSubscription() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token') ?? '';
+      if (token.isEmpty) return false;
+
+      final uri = Uri.parse('${AppConstant.baseUrl}${AppConstant.activeSubscription}');
+      final response = await http.get(
+        uri,
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        final data = decoded['data'];
+        final active = data != null &&
+            (data['status']?.toString().toLowerCase() == 'active');
+        if (active) {
+          await _session.activateSubscription(
+            data['planId']?.toString() ?? '0',
+          );
+          return true;
+        }
+      }
+    } catch (_) {}
+    return _session.hasSubscription.value;
+  }
+
+  static Future<void> _launchSaleConversation(Map<String, dynamic> args) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token') ?? '';
+      final listingId = args['listingId']?.toString() ?? '';
+      if (token.isEmpty || listingId.isEmpty) return;
+
+      final uri = Uri.parse('${AppConstant.baseUrl}${AppConstant.saleEnquiry}');
+      final response = await http.post(
+        uri,
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({'listingId': listingId}),
+      );
+
+      final decoded = jsonDecode(response.body);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final enquiryId = decoded['data']?['enquiryId']?.toString() ?? '';
+        if (enquiryId.isNotEmpty) {
+          await _openChat({
+            ...args,
+            'enquiryId': enquiryId,
+            'purpose': 'sale',
+          });
+        }
+      } else if (response.statusCode == 403) {
+        await Get.to(
+          () => TenantSubscriptionScreen(),
+          arguments: {'whichCall': 'tenant'},
+        );
+      } else {
+        Get.snackbar(
+          'Unable to Start Chat',
+          decoded['message']?.toString() ?? 'Could not open seller conversation',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+        );
+      }
+    } catch (e) {
+      Get.snackbar(
+        'Error',
+        'Could not open seller conversation',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    }
+  }
+
   static Future<void> openLandlordCall({Map<String, dynamic>? context}) async {
     final data = context ?? <String, dynamic>{};
 
@@ -218,6 +336,18 @@ class TenantAccessGuard {
             'Calling $name...',
             snackPosition: SnackPosition.BOTTOM,
           );
+        }
+        break;
+      case TenantPendingType.saleChat:
+        final hasSub = await _checkHasActiveSubscription();
+        if (!hasSub) {
+          _session.setPendingAction(action);
+          await Get.to(
+            () => TenantSubscriptionScreen(),
+            arguments: {'whichCall': 'tenant'},
+          );
+        } else {
+          await _launchSaleConversation(action.data);
         }
         break;
     }

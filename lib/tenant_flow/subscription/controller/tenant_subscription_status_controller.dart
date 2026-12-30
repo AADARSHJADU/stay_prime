@@ -7,6 +7,8 @@ import 'package:get/get_navigation/src/snackbar/snackbar.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:stay_prime/tenant_flow/subscription/model/active_boost_model.dart';
+
 import '../../../utils/app_constant.dart';
 import '../model/get_active_subcription_model.dart';
 import '../model/subscription_history_modek.dart' as history;
@@ -15,6 +17,10 @@ class TenantSubscriptionStatusController extends GetxController {
   final RxBool isLoading = false.obs;
   final RxBool isHistoryLoading = false.obs;
   final RxString errorMessage = ''.obs;
+  final RxBool isLandlordMode = false.obs;
+
+  // ---- Active boosts state (landlord) ----
+  final RxList<ActiveBoostModel> activeBoosts = <ActiveBoostModel>[].obs;
 
   // ---- Active subscription state ----
   final RxBool hasActiveSubscription = false.obs;
@@ -37,14 +43,51 @@ class TenantSubscriptionStatusController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    if (Get.arguments is Map && Get.arguments['isLandlord'] == true) {
+      isLandlordMode.value = true;
+    }
     fetchAll();
   }
 
   Future<void> fetchAll() async {
     await Future.wait([
-      getActiveSubscription(),
+      if (isLandlordMode.value) getActiveBoosts() else getActiveSubscription(),
       getSubscriptionHistory(),
     ]);
+  }
+
+  Future<void> getActiveBoosts() async {
+    try {
+      isLoading.value = true;
+      errorMessage.value = '';
+      final token = await _getToken();
+      if (token == null) return;
+
+      final url = '${AppConstant.baseUrl}${AppConstant.activeBoosts}';
+      final response = await http.get(
+        Uri.parse(url),
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+          "Authorization": "Bearer $token",
+        },
+      );
+      if (response.statusCode == 200) {
+        final body = jsonDecode(response.body);
+        final list = body['data'];
+        if (list is List) {
+          activeBoosts.assignAll(
+            list.map((e) => ActiveBoostModel.fromJson(e)).toList(),
+          );
+        } else {
+          activeBoosts.clear();
+        }
+      }
+    } catch (e) {
+      debugPrint("Error getActiveBoosts: $e");
+    } finally {
+      isLoading.value = false;
+    }
   }
 
   Future<String?> _getToken() async {

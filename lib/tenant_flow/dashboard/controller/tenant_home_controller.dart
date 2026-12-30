@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stay_prime/common/screen/notification_screen.dart';
 import 'package:stay_prime/tenant_flow/core/tenant_access_guard.dart';
 import 'package:stay_prime/tenant_flow/dashboard/screen/tenant_see_all_screen.dart';
+import 'package:stay_prime/tenant_flow/search/screen/tenant_map_stays_screen.dart';
 import 'package:stay_prime/tenant_flow/search/screen/tenant_search_destination_screen.dart';
 import 'package:stay_prime/utils/app_color.dart';
 import 'package:stay_prime/utils/app_constant.dart';
@@ -110,6 +111,27 @@ class TenantHomeController extends GetxController with WidgetsBindingObserver  {
   final RxList<Items> trendingStaysNew = <Items>[].obs;
   final RxList<Items> featuredPropertiesNew = <Items>[].obs;
   var recommendedListings = <RecommendationListingDataModel>[].obs;
+
+  // RENT / BUY mode state
+  final RxString activeMode = 'rent'.obs; // 'rent' | 'buy'
+  final RxBool isBuyLoading = false.obs;
+  final RxList<Items> saleFeaturedListings = <Items>[].obs;
+  final RxList<Items> saleRecentListings = <Items>[].obs;
+  final RxList<Items> saleRecentViewedListings = <Items>[].obs;
+  final RxList<RecommendationListingDataModel> saleRecommendedListings =
+      <RecommendationListingDataModel>[].obs;
+
+  bool get isBuyMode => activeMode.value == 'buy';
+
+  Future<void> switchMode(String mode) async {
+    if (activeMode.value == mode) return;
+    activeMode.value = mode;
+    if (mode == 'buy') {
+      await fetchBuyHomeData();
+    } else if (trendingStaysNew.isEmpty && featuredPropertiesNew.isEmpty) {
+      await fetchListings();
+    }
+  }
 
 
 
@@ -371,11 +393,30 @@ class TenantHomeController extends GetxController with WidgetsBindingObserver  {
   }
 
   void onSeeAll(String section) {
-    Get.to(() => TenantSeeAllScreen(initialSection: section));
+    Get.to(() => TenantSeeAllScreen(
+          initialSection: section,
+          purpose: isBuyMode ? 'sale' : 'rent',
+        ));
   }
 
   void openSearch() {
-    Get.to(() => TenantSearchDestinationScreen());
+    Get.to(
+      () => TenantSearchDestinationScreen(),
+      arguments: {'purpose': isBuyMode ? 'sale' : 'rent'},
+    );
+  }
+
+  void openBuyMapView() {
+    Get.to(
+      () => TenantMapStaysScreen(),
+      arguments: {
+        'purpose': 'sale',
+        'destination': '',
+        'search': '',
+        'city': '',
+        'state': '',
+      },
+    );
   }
 
   void onFilter() {
@@ -953,9 +994,166 @@ class TenantHomeController extends GetxController with WidgetsBindingObserver  {
       () => TenantSeeAllScreen(
         categoryName: cat.name ?? 'Category',
         listingTypeId: cat.id,
+        purpose: isBuyMode ? 'sale' : 'rent',
       ),
       preventDuplicates: false,
     );
+  }
+
+  void onPropertyTypeClicked(PropertyTypeDataModel pt) {
+    Get.to(
+      () => TenantSeeAllScreen(
+        categoryName: pt.name ?? 'Properties',
+        propertyTypeId: pt.id,
+        purpose: isBuyMode ? 'sale' : 'rent',
+      ),
+      preventDuplicates: false,
+    );
+  }
+
+  Future<void> fetchBuyHomeData() async {
+    try {
+      isBuyLoading.value = true;
+      await Future.wait([
+        _fetchSaleFeatured(),
+        _fetchSaleRecent(),
+        _fetchSaleRecommended(),
+        _fetchSaleRecentViews(),
+      ]);
+    } catch (e) {
+      debugPrint('Error fetchBuyHomeData: $e');
+    } finally {
+      isBuyLoading.value = false;
+    }
+  }
+
+  Future<void> _fetchSaleFeatured() async {
+    try {
+      final uri = Uri.parse(
+        '${AppConstant.baseUrl}${AppConstant.tenantListings}?purpose=sale&isFeatured=true&limit=10',
+      );
+      final response = await http.get(uri, headers: {"Accept": "application/json"});
+      if (response.statusCode == 200) {
+        final model = TenantListingModel.fromJson(jsonDecode(response.body));
+        saleFeaturedListings.assignAll(model.data?.items ?? []);
+      }
+    } catch (e) {
+      debugPrint('Error _fetchSaleFeatured: $e');
+    }
+  }
+
+  Future<void> _fetchSaleRecent() async {
+    try {
+      final uri = Uri.parse(
+        '${AppConstant.baseUrl}${AppConstant.tenantListings}?purpose=sale&sort=newest&limit=10',
+      );
+      final response = await http.get(uri, headers: {"Accept": "application/json"});
+      if (response.statusCode == 200) {
+        final model = TenantListingModel.fromJson(jsonDecode(response.body));
+        saleRecentListings.assignAll(model.data?.items ?? []);
+      }
+    } catch (e) {
+      debugPrint('Error _fetchSaleRecent: $e');
+    }
+  }
+
+  Future<void> _fetchSaleRecommended() async {
+    try {
+      final params = <String, String>{'purpose': 'sale'};
+      if (currentCity.value.isNotEmpty) params['city'] = currentCity.value;
+      if (currentState.value.isNotEmpty) params['state'] = currentState.value;
+      final uri = Uri.parse(
+        '${AppConstant.baseUrl}${AppConstant.getRecommendationListing}',
+      ).replace(queryParameters: params);
+      final response = await http.get(uri, headers: {"Accept": "application/json"});
+      if (response.statusCode == 200) {
+        final model = RecommendationListingModel.fromJson(jsonDecode(response.body));
+        saleRecommendedListings.assignAll(model.data ?? []);
+      }
+    } catch (e) {
+      debugPrint('Error _fetchSaleRecommended: $e');
+    }
+  }
+
+  Future<void> _fetchSaleRecentViews() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token') ?? '';
+      if (token.isEmpty) {
+        saleRecentViewedListings.clear();
+        return;
+      }
+      final uri = Uri.parse('${AppConstant.baseUrl}${AppConstant.saleRecentViews}');
+      final response = await http.get(
+        uri,
+        headers: {
+          "Accept": "application/json",
+          "Authorization": "Bearer $token",
+        },
+      );
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        final list = decoded['data'];
+        if (list is List) {
+          saleRecentViewedListings.assignAll(
+            list.whereType<Map<String, dynamic>>().map((e) => Items.fromJson(e)).toList(),
+          );
+        }
+      }
+    } catch (e) {
+      debugPrint('Error _fetchSaleRecentViews: $e');
+    }
+  }
+
+  Future<void> applySaleFiltersAndFetch({
+    String? search,
+    String? country,
+    String? city,
+    int? propertyTypeId,
+    int? listingTypeId,
+    double? minPrice,
+    double? maxPrice,
+    double? minArea,
+    double? maxArea,
+    String? bedrooms,
+    int? bathrooms,
+    String? landUseType,
+    String? sort,
+  }) async {
+    try {
+      isBuyLoading.value = true;
+      final queryParams = <String, String>{
+        'purpose': 'sale',
+        'limit': '20',
+      };
+      if (search != null && search.isNotEmpty) queryParams['search'] = search;
+      if (country != null && country.isNotEmpty) queryParams['country'] = country;
+      if (city != null && city.isNotEmpty) queryParams['city'] = city;
+      if (propertyTypeId != null) queryParams['propertyTypeId'] = propertyTypeId.toString();
+      if (listingTypeId != null) queryParams['listingTypeId'] = listingTypeId.toString();
+      if (minPrice != null) queryParams['minPrice'] = minPrice.toString();
+      if (maxPrice != null) queryParams['maxPrice'] = maxPrice.toString();
+      if (minArea != null) queryParams['minArea'] = minArea.toString();
+      if (maxArea != null) queryParams['maxArea'] = maxArea.toString();
+      if (bedrooms != null && bedrooms.isNotEmpty) queryParams['bedrooms'] = bedrooms;
+      if (bathrooms != null) queryParams['bathrooms'] = bathrooms.toString();
+      if (landUseType != null && landUseType.isNotEmpty) queryParams['landUseType'] = landUseType;
+      if (sort != null && sort.isNotEmpty) queryParams['sort'] = sort;
+
+      final uri = Uri.parse('${AppConstant.baseUrl}${AppConstant.tenantListings}')
+          .replace(queryParameters: queryParams);
+      final response = await http.get(uri, headers: {"Accept": "application/json"});
+      if (response.statusCode == 200) {
+        final model = TenantListingModel.fromJson(jsonDecode(response.body));
+        final items = model.data?.items ?? [];
+        saleFeaturedListings.assignAll(items);
+        saleRecentListings.assignAll(items);
+      }
+    } catch (e) {
+      debugPrint('Error applySaleFiltersAndFetch: $e');
+    } finally {
+      isBuyLoading.value = false;
+    }
   }
 
 }

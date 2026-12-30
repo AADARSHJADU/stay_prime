@@ -1,3 +1,7 @@
+import 'package:stay_prime/utils/listing_utils.dart';
+
+// import 'package:stay_prime/utils/listing_utils.dart';
+
 // class ViewListingModel {
 //   bool? success;
 //   String? message;
@@ -324,6 +328,7 @@
 //     return data;
 //   }
 // }
+
 class ViewListingModel {
   bool? success;
   String? message;
@@ -389,6 +394,26 @@ class ViewListingDataModel {
   int? enquiriesCount;
   bool? isActive;
   bool? isArchived;
+  bool? isBooked;
+  String? stayType;
+  String? purpose;
+  String? salePrice;
+  String? currency;
+  String? saleStatus;
+  String? sellerType;
+  int? bedrooms;
+  String? landUseType;
+  String? roadAccess;
+  List<String>? utilities;
+  String? titleSurveyInfo;
+  String? videoUrl;
+  bool? isBoosted;
+  bool? isActivelyBoosted;
+  String? boostStartedAt;
+  String? boostExpiresAt;
+  int? boostPlanId;
+  BoostPlanInfo? boostPlan;
+  List<SaleDocumentItem>? saleDocuments;
   String? createdAt;
   String? updatedAt;
   List<Images>? images;
@@ -437,6 +462,26 @@ class ViewListingDataModel {
         this.enquiriesCount,
         this.isActive,
         this.isArchived,
+        this.isBooked,
+        this.stayType,
+        this.purpose,
+        this.salePrice,
+        this.currency,
+        this.saleStatus,
+        this.sellerType,
+        this.bedrooms,
+        this.landUseType,
+        this.roadAccess,
+        this.utilities,
+        this.titleSurveyInfo,
+        this.videoUrl,
+        this.isBoosted,
+        this.isActivelyBoosted,
+        this.boostStartedAt,
+        this.boostExpiresAt,
+        this.boostPlanId,
+        this.boostPlan,
+        this.saleDocuments,
         this.createdAt,
         this.updatedAt,
         this.deletedAt,
@@ -488,6 +533,31 @@ class ViewListingDataModel {
     enquiriesCount = json['enquiriesCount'];
     isActive = json['isActive'];
     isArchived = json['isArchived'];
+    isBooked = json['isBooked'];
+    stayType = json['stayType']?.toString();
+    purpose = json['purpose']?.toString();
+    salePrice = json['salePrice']?.toString();
+    currency = json['currency']?.toString();
+    saleStatus = json['saleStatus']?.toString();
+    sellerType = json['sellerType']?.toString();
+    bedrooms = int.tryParse(json['bedrooms']?.toString() ?? '');
+    landUseType = json['landUseType']?.toString();
+    roadAccess = json['roadAccess']?.toString();
+    utilities = ListingUtils.parseStringList(json['utilities']);
+    titleSurveyInfo = json['titleSurveyInfo']?.toString();
+    videoUrl = json['videoUrl']?.toString();
+    isBoosted = json['isBoosted'];
+    isActivelyBoosted = json['isActivelyBoosted'];
+    boostStartedAt = json['boostStartedAt']?.toString();
+    boostExpiresAt = json['boostExpiresAt']?.toString();
+    boostPlanId = int.tryParse(json['boostPlanId']?.toString() ?? '');
+    boostPlan = json['boostPlan'] != null ? BoostPlanInfo.fromJson(json['boostPlan']) : null;
+    if (json['saleDocuments'] != null) {
+      saleDocuments = <SaleDocumentItem>[];
+      for (final v in json['saleDocuments']) {
+        saleDocuments!.add(SaleDocumentItem.fromJson(v));
+      }
+    }
     createdAt = json['createdAt'];
     updatedAt = json['updatedAt'];
     deletedAt = json['deletedAt'];
@@ -553,6 +623,30 @@ class ViewListingDataModel {
     data['enquiriesCount'] = this.enquiriesCount;
     data['isActive'] = this.isActive;
     data['isArchived'] = this.isArchived;
+    data['isBooked'] = this.isBooked;
+    data['stayType'] = this.stayType;
+    data['purpose'] = this.purpose;
+    data['salePrice'] = this.salePrice;
+    data['currency'] = this.currency;
+    data['saleStatus'] = this.saleStatus;
+    data['sellerType'] = this.sellerType;
+    data['bedrooms'] = this.bedrooms;
+    data['landUseType'] = this.landUseType;
+    data['roadAccess'] = this.roadAccess;
+    data['utilities'] = this.utilities;
+    data['titleSurveyInfo'] = this.titleSurveyInfo;
+    data['videoUrl'] = this.videoUrl;
+    data['isBoosted'] = this.isBoosted;
+    data['isActivelyBoosted'] = this.isActivelyBoosted;
+    data['boostStartedAt'] = this.boostStartedAt;
+    data['boostExpiresAt'] = this.boostExpiresAt;
+    data['boostPlanId'] = this.boostPlanId;
+    if (this.boostPlan != null) {
+      data['boostPlan'] = this.boostPlan!.toJson();
+    }
+    if (this.saleDocuments != null) {
+      data['saleDocuments'] = this.saleDocuments!.map((v) => v.toJson()).toList();
+    }
     data['createdAt'] = this.createdAt;
     data['updatedAt'] = this.updatedAt;
     data['deletedAt'] = this.deletedAt;

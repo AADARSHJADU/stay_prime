@@ -37,8 +37,15 @@ class InquiryItem {
 
 class InquiriesController extends GetxController {
   final Rx<InquiryTab> selectedTab = InquiryTab.all.obs;
+  final RxString selectedPurposeFilter = 'all'.obs;
   //api data
   final RxList<Items> getAllItems = <Items>[].obs;
+
+  void selectPurposeFilter(String purpose) {
+    if (selectedPurposeFilter.value == purpose) return;
+    selectedPurposeFilter.value = purpose;
+    getEnquiries(isRefresh: true);
+  }
 
   // ── Search ───────────────────────────────────────
   final TextEditingController searchTextController = TextEditingController();
@@ -236,12 +243,16 @@ class InquiriesController extends GetxController {
     }
 
     try {
-      final uri = Uri.parse(
-        AppConstant.baseUrl + AppConstant.getEnquiries,
-      ).replace(queryParameters: {
+      final queryParams = <String, String>{
         'page': currentPage.toString(),
         'limit': pageSize.toString(),
-      });
+      };
+      if (selectedPurposeFilter.value != 'all') {
+        queryParams['purpose'] = selectedPurposeFilter.value;
+      }
+      final uri = Uri.parse(
+        AppConstant.baseUrl + AppConstant.getEnquiries,
+      ).replace(queryParameters: queryParams);
 
       SharedPreferences prefs = await SharedPreferences.getInstance();
       String? token = prefs.getString('token');
@@ -311,8 +322,15 @@ class InquiryItem {
 
 class InquiriesController extends GetxController {
   final Rx<InquiryTab> selectedTab = InquiryTab.all.obs;
+  final RxString selectedPurposeFilter = 'all'.obs;
   //api data
   final RxList<Items> getAllItems = <Items>[].obs;
+
+  void selectPurposeFilter(String purpose) {
+    if (selectedPurposeFilter.value == purpose) return;
+    selectedPurposeFilter.value = purpose;
+    getEnquiries(isRefresh: true);
+  }
 
 
   // Pagination
@@ -498,12 +516,16 @@ class InquiriesController extends GetxController {
     }
 
     try {
-      final uri = Uri.parse(
-        AppConstant.baseUrl + AppConstant.getEnquiries,
-      ).replace(queryParameters: {
+      final queryParams = <String, String>{
         'page': currentPage.toString(),
         'limit': pageSize.toString(),
-      });
+      };
+      if (selectedPurposeFilter.value != 'all') {
+        queryParams['purpose'] = selectedPurposeFilter.value;
+      }
+      final uri = Uri.parse(
+        AppConstant.baseUrl + AppConstant.getEnquiries,
+      ).replace(queryParameters: queryParams);
 
       SharedPreferences prefs = await SharedPreferences.getInstance();
       String? token = prefs.getString('token');

@@ -9,6 +9,7 @@ import 'package:stay_prime/tenant_flow/search/controller/tenant_map_controller.d
 import 'package:stay_prime/utils/app_color.dart';
 import 'package:stay_prime/utils/app_constant.dart';
 import 'package:stay_prime/utils/images.dart';
+import 'package:stay_prime/utils/listing_utils.dart';
 
 import '../../dashboard/model/tenant_listing_model.dart';
 
@@ -51,7 +52,7 @@ class TenantMapStaysScreen extends StatelessWidget {
               fontWeight: FontWeight.w500,
             ),
             decoration: InputDecoration(
-              hintText: "Stays",
+              hintText: controller.isSaleMode ? "Properties for Sale" : "Stays",
               hintStyle: GoogleFonts.poppins(
                 color: Color(0xff9C9FAF),
                 fontSize: 12,
@@ -66,6 +67,20 @@ class TenantMapStaysScreen extends StatelessWidget {
           ),
         ),
         actions: [
+          if (controller.isSaleMode)
+            Obx(
+              () => IconButton(
+                tooltip: controller.showMapView.value ? 'List View' : 'Map View',
+                icon: Icon(
+                  controller.showMapView.value
+                      ? Icons.view_list_outlined
+                      : Icons.map_outlined,
+                  color: AppColor.primaryColor,
+                ),
+                onPressed: () =>
+                    controller.showMapView.value = !controller.showMapView.value,
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.only(right: 10),
             child: InkWell(
@@ -85,14 +100,17 @@ class TenantMapStaysScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Expanded(
-            flex: 5,
-            child: Stack(children: [Obx(() => _buildMap(controller))]),
-          ),
-          Expanded(flex: 5, child: _buildStaysList(controller)),
-        ],
+      body: Obx(
+        () => Column(
+          children: [
+            if (controller.showMapView.value)
+              Expanded(
+                flex: 5,
+                child: Stack(children: [_buildMap(controller)]),
+              ),
+            Expanded(flex: 5, child: _buildStaysList(controller)),
+          ],
+        ),
       ),
     );
   }
@@ -263,7 +281,9 @@ class TenantMapStaysScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 15, 16, 12),
             child: Obx(() => Center(
               child: Text(
-                'Available Stays : ${c.stayCount.value}',
+                c.isSaleMode
+                    ? 'Properties for Sale : ${c.stayCount.value}'
+                    : 'Available Stays : ${c.stayCount.value}',
                 style: GoogleFonts.poppins(
                   color: AppColor.blackColor,
                   fontSize: 13,
@@ -381,25 +401,49 @@ class TenantMapStaysScreen extends StatelessWidget {
             child: Row(
               children: [
                 Text(
-                  'XAF ${formatPrice(item.rentPrice) ?? '0'}/${formatRentUnit(item.rentPriceUnit) ?? 'Month'}',
+                  item.purpose == 'sale'
+                      ? '${item.currency ?? 'XAF'} ${ListingUtils.formatPriceNumber(item.salePrice)}'
+                      : 'XAF ${formatPrice(item.rentPrice) ?? '0'}/${formatRentUnit(item.rentPriceUnit) ?? 'Month'}',
                   style: GoogleFonts.poppins(
-                      fontSize: 12, fontWeight: FontWeight.w500, color: AppColor.blackColor),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColor.primaryColor),
                 ),
                 const Spacer(),
-                const Icon(Icons.star, color: Color(0xffFBBF24), size: 16),
-                const SizedBox(width: 4),
-                Text(
-                  '${item.reviewsCount ?? 0} reviews',
-                  style: GoogleFonts.poppins(
-                      fontSize: 12, fontWeight: FontWeight.w500, color: AppColor.textColor),
-                ),
+                if (item.purpose == 'sale')
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: AppColor.primaryColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      ListingUtils.formatSaleStatus(item.saleStatus),
+                      style: GoogleFonts.poppins(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: AppColor.primaryColor,
+                      ),
+                    ),
+                  )
+                else ...[
+                  const Icon(Icons.star, color: Color(0xffFBBF24), size: 16),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${item.reviewsCount ?? 0} reviews',
+                    style: GoogleFonts.poppins(
+                        fontSize: 12, fontWeight: FontWeight.w500, color: AppColor.textColor),
+                  ),
+                ],
               ],
             ),
           ),
           Text(
-            '${item.roomDetails ?? ''} in ${item.city ?? ''}',
+            item.purpose == 'sale'
+                ? (item.title ?? 'Property for sale')
+                : '${item.roomDetails ?? ''} in ${item.city ?? ''}',
             style: GoogleFonts.poppins(
-                fontSize: 12, fontWeight: FontWeight.w500, color: AppColor.textColor),
+                fontSize: 12, fontWeight: FontWeight.w600, color: AppColor.textColor),
           ),
           const SizedBox(height: 4),
           Row(

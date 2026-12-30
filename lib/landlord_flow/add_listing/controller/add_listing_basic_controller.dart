@@ -19,7 +19,26 @@ class AddListingBasicController extends GetxController {
 
   final Rx<PropertyTypeOption> propertyType = PropertyTypeOption.apartment.obs;
   final Rx<ListingTypeOption> listingType = ListingTypeOption.rent.obs;
+  final RxString purpose = 'rent'.obs;
+  final RxString sellerType = 'owner'.obs;
   final RxInt aboutCharCount = 0.obs;
+
+  static const List<Map<String, String>> sellerTypeOptions = [
+    {'value': 'owner', 'label': 'Owner'},
+    {'value': 'agent', 'label': 'Agent'},
+    {'value': 'developer', 'label': 'Developer'},
+    {'value': 'representative', 'label': 'Representative'},
+  ];
+
+  bool get isSale => purpose.value == 'sale';
+
+  void selectPurpose(String value) {
+    purpose.value = value == 'sale' ? 'sale' : 'rent';
+  }
+
+  void selectSellerType(String value) {
+    sellerType.value = value;
+  }
 
   final RxList<PropertyTypeDataModel> propertyTypes =
       <PropertyTypeDataModel>[].obs;
@@ -77,6 +96,15 @@ class AddListingBasicController extends GetxController {
           selectedStayType.value = 'Short Stay';
         }else{
           selectedStayType.value = 'Long Stay';
+        }
+
+        final listingPurpose = listingData['purpose']?.toString().toLowerCase();
+        if (listingPurpose == 'sale' || listingPurpose == 'rent') {
+          purpose.value = listingPurpose!;
+        }
+        final listingSeller = listingData['sellerType']?.toString().toLowerCase();
+        if (listingSeller != null && listingSeller.isNotEmpty) {
+          sellerType.value = listingSeller;
         }
 
         // Wait for API data to load first

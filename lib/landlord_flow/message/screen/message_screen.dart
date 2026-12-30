@@ -277,6 +277,17 @@ class MessageScreen extends StatelessWidget {
                               'enquiryId': item.enquiryId,
                               'isOnline': item.isOnline,
                               'userId': item.interlocutorId,
+                              'listingId': item.listingId,
+                              'propertyTitle': item.propertyTitle,
+                              'address': item.address,
+                              'imageAsset': item.propertyImageUrl,
+                              'purpose': item.purpose,
+                              'salePrice': item.salePrice,
+                              'currency': item.currency,
+                              'city': item.city,
+                              'state': item.state,
+                              'country': item.country,
+                              'listingCode': item.listingCode,
                             },
                           );
                           // Wapas aane ke baad list refresh
@@ -358,6 +369,17 @@ class MessageScreen extends StatelessWidget {
                               'enquiryId': item.enquiryId,
                               'isOnline': item.isOnline,
                               'userId': item.interlocutorId,
+                              'listingId': item.listingId,
+                              'propertyTitle': item.propertyTitle,
+                              'address': item.address,
+                              'imageAsset': item.propertyImageUrl,
+                              'purpose': item.purpose,
+                              'salePrice': item.salePrice,
+                              'currency': item.currency,
+                              'city': item.city,
+                              'state': item.state,
+                              'country': item.country,
+                              'listingCode': item.listingCode,
                             },
                           );
                           // Wapas aane ke baad list refresh
@@ -498,6 +520,24 @@ class _ConversationCard extends StatelessWidget {
                               ),
                             ),
                           ),
+                          if (item.purpose == 'sale')
+                            Container(
+                              margin: const EdgeInsets.only(left: 6),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: AppColor.primaryColor.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                'FOR SALE',
+                                style: GoogleFonts.poppins(
+                                  color: AppColor.primaryColor,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                       const SizedBox(height: 15),

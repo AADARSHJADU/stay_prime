@@ -6,14 +6,16 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stay_prime/landlord_flow/add_listing/screen/add_listing_basic_screen.dart';
 import 'package:stay_prime/landlord_flow/listing/screen/listing_detail_screen.dart';
+import 'package:stay_prime/tenant_flow/subscription/screen/tenant_subscription_screen.dart';
 
 import '../../../utils/app_constant.dart';
 import '../model/get_listing_model.dart';
 
-enum ListingStatus { all, active, underReview, reject, archived }
+enum ListingStatus { all, active, boosted, underReview, reject, archived }
 
 class ListingController extends GetxController {
   final selectedStatus = ListingStatus.all.obs;
+  final RxString selectedPurposeFilter = 'all'.obs;
   final RxString selectedSort = 'Newest'.obs;
   final RxList<Items> getListingList = <Items>[].obs;
   final RxBool isLoading = false.obs;
@@ -29,6 +31,12 @@ class ListingController extends GetxController {
     // Status ya sort change hone par auto re-fetch
     ever(selectedStatus, (_) => fetchListings());
     ever(selectedSort, (_) => fetchListings());
+    ever(selectedPurposeFilter, (_) => fetchListings());
+  }
+
+  void selectPurposeFilter(String purpose) {
+    if (selectedPurposeFilter.value == purpose) return;
+    selectedPurposeFilter.value = purpose;
   }
 
   // Status enum → API filter string
@@ -36,6 +44,7 @@ class ListingController extends GetxController {
     switch (status) {
       case ListingStatus.all:       return '';
       case ListingStatus.active:    return 'approved';
+      case ListingStatus.boosted:   return 'boosted';
       case ListingStatus.underReview: return 'pending';
       case ListingStatus.reject:    return 'rejected';
       case ListingStatus.archived:  return 'archived';
@@ -112,6 +121,9 @@ class ListingController extends GetxController {
       String url = '${AppConstant.baseUrl}${AppConstant.landlordListings}'
           '?sort=$sort&page=$page&limit=10';
       if (filter.isNotEmpty) url += '&filter=$filter';
+      if (selectedPurposeFilter.value != 'all') {
+        url += '&purpose=${selectedPurposeFilter.value}';
+      }
 
       debugPrint('token: $token');
       debugPrint('fetchAllListingsApi URL: $url');
@@ -170,6 +182,7 @@ class ListingController extends GetxController {
     switch (status) {
       case ListingStatus.all:         return 'All';
       case ListingStatus.active:      return 'Active';
+      case ListingStatus.boosted:     return 'Boosted';
       case ListingStatus.underReview: return 'Under Review';
       case ListingStatus.reject:      return 'Reject';
       case ListingStatus.archived:    return 'Archived';
@@ -179,10 +192,63 @@ class ListingController extends GetxController {
   Color statusColor(ListingStatus status) {
     switch (status) {
       case ListingStatus.active:      return const Color(0xff16A34A);
+      case ListingStatus.boosted:     return const Color(0xff2563EB);
       case ListingStatus.underReview: return const Color(0xffF59E0B);
       case ListingStatus.reject:      return const Color(0xff6B7280);
       case ListingStatus.archived:    return const Color(0xff9CA3AF);
       case ListingStatus.all:         return const Color(0xff2563EB);
+    }
+  }
+
+  Future<void> openBoostProperty(String listingId) async {
+    await Get.to(
+      () => TenantSubscriptionScreen(),
+      arguments: {
+        'whichCall': 'landlord',
+        'listingId': listingId,
+      },
+    );
+    fetchListings();
+  }
+
+  Future<void> updateSaleStatus({
+    required String listingId,
+    required String saleStatus,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token') ?? '';
+      if (token.isEmpty) return;
+
+      final url =
+          '${AppConstant.baseUrl}${AppConstant.landlordListings}/$listingId/sale-status';
+      final response = await http.patch(
+        Uri.parse(url),
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+          "Authorization": "Bearer $token",
+        },
+        body: jsonEncode({"saleStatus": saleStatus}),
+      );
+
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 200) {
+        Get.snackbar(
+          'Updated',
+          body['message']?.toString() ?? 'Sale status updated',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        await fetchListings();
+      } else {
+        Get.snackbar(
+          'Error',
+          body['message']?.toString() ?? 'Could not update sale status',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+      }
+    } catch (e) {
+      debugPrint('Error updateSaleStatus: $e');
     }
   }
 

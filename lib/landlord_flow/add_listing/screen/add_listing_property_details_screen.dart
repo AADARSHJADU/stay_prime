@@ -128,47 +128,64 @@ class AddListingPropertyDetailsScreen extends StatelessWidget {
                         Text('Bedrooms', style: _subLabel()),
                         const SizedBox(height: 8),
                         Obx(
-                              () => Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: AddListingPropertyDetailsController.bedrooms
-                                .map(
-                                  (b) => _chip(
-                                b,
-                                controller.selectedBedroom.value == b,
-                                    () => controller.selectedBedroom.value = b,
-                              ),
-                            )
-                                .toList(),
-                          ),
+                              () {
+                                final bedroomList = controller.isSale
+                                    ? AddListingPropertyDetailsController.saleBedrooms
+                                    : AddListingPropertyDetailsController.bedrooms;
+                                return Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: bedroomList
+                                      .map(
+                                        (b) => _chip(
+                                      b,
+                                      controller.selectedBedroom.value == b,
+                                          () => controller.selectedBedroom.value = b,
+                                    ),
+                                  )
+                                      .toList(),
+                                );
+                              },
                         ),
                         const SizedBox(height: 12),
                         Text('Bathrooms', style: _subLabel()),
                         const SizedBox(height: 8),
                         Obx(
-                              () => Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: AddListingPropertyDetailsController.bathrooms
-                                .map(
-                                  (b) => _chip(
-                                b,
-                                controller.selectedBathroom.value == b,
-                                    () => controller.selectedBathroom.value = b,
-                              ),
-                            )
-                                .toList(),
-                          ),
+                              () {
+                                final bathroomList = controller.isSale
+                                    ? AddListingPropertyDetailsController.saleBathrooms
+                                    : AddListingPropertyDetailsController.bathrooms;
+                                return Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: bathroomList
+                                      .map(
+                                        (b) => _chip(
+                                      b,
+                                      controller.selectedBathroom.value == b,
+                                          () => controller.selectedBathroom.value = b,
+                                    ),
+                                  )
+                                      .toList(),
+                                );
+                              },
                         ),
                         const SizedBox(height: 8),
                       ],
                     ),
                   ),
-                  // Obx(() => _layoutRow(controller)),
-                  const SizedBox(height: 20),
-                  Text('Furnishing Status', style: addListingSectionTitleStyle()),
-                  const SizedBox(height: 12),
-                  Obx(() => _furnishingRow(controller)),
+                  Obx(() => controller.isSale
+                      ? const SizedBox.shrink()
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 20),
+                            Text('Furnishing Status',
+                                style: addListingSectionTitleStyle()),
+                            const SizedBox(height: 12),
+                            _furnishingRow(controller),
+                          ],
+                        )),
                   const SizedBox(height: 20),
                   addListingLabeledField(
                     label: 'Property Area',
@@ -213,103 +230,129 @@ class AddListingPropertyDetailsScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  addListingLabeledField(
-                    label: 'Rent Price',
-                    child: Row(
+                  Obx(() {
+                    if (controller.isSale) {
+                      return _saleDetailsSection(controller);
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          flex: 2,
+                        addListingLabeledField(
+                          label: 'Rent Price',
+                          child: Row(
+                            children: [
+                              Expanded(
+                                flex: 2,
+                                child: TextField(
+                                  controller: controller.rentController,
+                                  style: GoogleFonts.poppins(
+                                    color: AppColor.blackColor,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                  keyboardType: TextInputType.number,
+                                  decoration: addListingInputDecoration(
+                                    hint: 'XAF 85',
+                                    prefix: Text(
+                                      'XAF ',
+                                      style: addListingFieldStyle().copyWith(
+                                        color: AppColor.blackColor,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Obx(
+                                  () => DropdownButtonFormField<String>(
+                                    value: controller.rentPeriod.value,
+                                    isExpanded: true,
+                                    icon: Icon(Icons.keyboard_arrow_down,
+                                        color: Color(0xff808080)),
+                                    style: GoogleFonts.poppins(
+                                      color: AppColor.blackColor,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                    decoration: addListingInputDecoration(),
+                                    items: AddListingPropertyDetailsController
+                                        .rentPeriods
+                                        .map((p) => DropdownMenuItem(
+                                            value: p, child: Text(p)))
+                                        .toList(),
+                                    onChanged: (v) {
+                                      if (v != null) {
+                                        controller.rentPeriod.value = v;
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        addListingLabeledField(
+                          label: 'Security Deposit',
+                          optionalTag: '(Optional)',
                           child: TextField(
-                            controller: controller.rentController,
-                            style:  GoogleFonts.poppins(
+                            controller: controller.depositController,
+                            style: GoogleFonts.poppins(
                               color: AppColor.blackColor,
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
                             ),
                             keyboardType: TextInputType.number,
                             decoration: addListingInputDecoration(
-                              hint: 'XAF 85',
+                              hint: '85',
                               prefix: Text(
                                 'XAF ',
-                                style: addListingFieldStyle().copyWith(  color: AppColor.blackColor,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,),
+                                style: addListingFieldStyle().copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColor.blackColor,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
+                        const SizedBox(height: 16),
+                        addListingLabeledField(
+                          label: 'Available From',
                           child: Obx(
-                            () => DropdownButtonFormField<String>(
-                              value: controller.rentPeriod.value,
-                              isExpanded: true,
-                              icon: Icon(Icons.keyboard_arrow_down, color: Color(0xff808080)),
-                              style: GoogleFonts.poppins(
-                                color: AppColor.blackColor,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
+                            () => InkWell(
+                              onTap: () =>
+                                  controller.pickAvailableDate(context),
+                              child: InputDecorator(
+                                decoration: addListingInputDecoration(),
+                                child: Row(
+                                  children: [
+                                    SvgPicture.asset(
+                                      ProjectImages.shortDay,
+                                      color: Color(0xff808080),
+                                      height: 16,
+                                      width: 16,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Text(
+                                      controller.formattedAvailableDate,
+                                      style: GoogleFonts.poppins(
+                                        color: AppColor.blackColor,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                              decoration: addListingInputDecoration(),
-                              items: AddListingPropertyDetailsController.rentPeriods
-                                  .map((p) => DropdownMenuItem(value: p, child: Text(p)))
-                                  .toList(),
-                              onChanged: (v) {
-                                if (v != null) controller.rentPeriod.value = v;
-                              },
                             ),
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  addListingLabeledField(
-                    label: 'Security Deposit',
-                    optionalTag: '(Optional)',
-                    child: TextField(
-                      controller: controller.depositController,
-                      style: GoogleFonts.poppins(
-                        color: AppColor.blackColor,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                      ),
-                      keyboardType: TextInputType.number,
-                      decoration: addListingInputDecoration(
-                        hint: '85',
-                        prefix: Text(
-                          'XAF ',
-                          style: addListingFieldStyle().copyWith(fontWeight: FontWeight.w600,color: AppColor.blackColor,),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  addListingLabeledField(
-                    label: 'Available From',
-                    child: Obx(
-                      () => InkWell(
-                        onTap: () => controller.pickAvailableDate(context),
-                        child: InputDecorator(
-                          decoration: addListingInputDecoration(),
-                          child: Row(
-                            children: [
-                             SvgPicture.asset(ProjectImages.shortDay,color: Color(0xff808080),height: 16,width: 16,),
-                              const SizedBox(width: 10),
-                              Text(
-                                controller.formattedAvailableDate,
-                                style:  GoogleFonts.poppins(
-                                  color: AppColor.blackColor,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                    );
+                  }),
                   const SizedBox(height: 20),
                   Text('Amenities', style: addListingSectionTitleStyle()),
                   const SizedBox(height: 4),
@@ -329,6 +372,174 @@ class AddListingPropertyDetailsScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _saleDetailsSection(AddListingPropertyDetailsController c) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        addListingLabeledField(
+          label: 'Sale Price',
+          child: Row(
+            children: [
+              Expanded(
+                flex: 2,
+                child: TextField(
+                  controller: c.salePriceController,
+                  style: GoogleFonts.poppins(
+                    color: AppColor.blackColor,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: addListingInputDecoration(hint: '250000'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Obx(
+                  () => DropdownButtonFormField<String>(
+                    value: c.currency.value,
+                    isExpanded: true,
+                    icon: const Icon(Icons.keyboard_arrow_down,
+                        color: Color(0xff808080)),
+                    style: GoogleFonts.poppins(
+                      color: AppColor.blackColor,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    decoration: addListingInputDecoration(),
+                    items: AddListingPropertyDetailsController.currencies
+                        .map((cur) =>
+                            DropdownMenuItem(value: cur, child: Text(cur)))
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) c.currency.value = v;
+                    },
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        addListingLabeledField(
+          label: 'Land Use Type',
+          optionalTag: '(Optional)',
+          child: Obx(
+            () => DropdownButtonFormField<String>(
+              value: c.landUseType.value,
+              isExpanded: true,
+              icon: const Icon(Icons.keyboard_arrow_down,
+                  color: Color(0xff808080)),
+              style: GoogleFonts.poppins(
+                color: AppColor.blackColor,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+              decoration: addListingInputDecoration(),
+              items: AddListingPropertyDetailsController.landUseTypes
+                  .map(
+                    (e) => DropdownMenuItem(
+                      value: e,
+                      child: Text(e.isEmpty
+                          ? 'Select Land Use'
+                          : e.replaceAll('_', ' ').toUpperCase()),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) c.landUseType.value = v;
+              },
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        addListingLabeledField(
+          label: 'Road Access',
+          optionalTag: '(Optional)',
+          child: Obx(
+            () => DropdownButtonFormField<String>(
+              value: c.roadAccess.value,
+              isExpanded: true,
+              icon: const Icon(Icons.keyboard_arrow_down,
+                  color: Color(0xff808080)),
+              style: GoogleFonts.poppins(
+                color: AppColor.blackColor,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+              decoration: addListingInputDecoration(),
+              items: AddListingPropertyDetailsController.roadAccessOptions
+                  .map(
+                    (e) => DropdownMenuItem(
+                      value: e,
+                      child: Text(e.isEmpty
+                          ? 'Select Road Access'
+                          : e.toUpperCase()),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) c.roadAccess.value = v;
+              },
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text('Utilities Available', style: addListingSectionTitleStyle()),
+        const SizedBox(height: 8),
+        Obx(
+          () => Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: AddListingPropertyDetailsController.utilityOptions
+                .map(
+                  (u) => _chip(
+                    u,
+                    c.selectedUtilities.contains(u),
+                    () => c.toggleUtility(u),
+                  ),
+                )
+                .toList(),
+          ),
+        ),
+        const SizedBox(height: 16),
+        addListingLabeledField(
+          label: 'Title / Survey Info',
+          optionalTag: '(Optional)',
+          child: TextField(
+            controller: c.titleSurveyController,
+            style: GoogleFonts.poppins(
+              color: AppColor.blackColor,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
+            decoration: addListingInputDecoration(
+              hint: 'e.g. Freehold Deed #4412, Survey Plan attached',
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        addListingLabeledField(
+          label: 'Video Tour URL',
+          optionalTag: '(Optional)',
+          child: TextField(
+            controller: c.videoUrlController,
+            style: GoogleFonts.poppins(
+              color: AppColor.blackColor,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
+            keyboardType: TextInputType.url,
+            decoration: addListingInputDecoration(
+              hint: 'https://youtube.com/...',
+            ),
+          ),
+        ),
+      ],
     );
   }
 

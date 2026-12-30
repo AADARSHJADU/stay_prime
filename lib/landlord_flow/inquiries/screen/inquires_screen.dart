@@ -6,6 +6,7 @@ import 'package:stay_prime/landlord_flow/inquiries/controller/inquiries_controll
 import 'package:stay_prime/landlord_flow/inquiries/model/get_landlord_enquiries_model.dart';
 import 'package:stay_prime/utils/app_color.dart';
 import 'package:stay_prime/utils/images.dart';
+import 'package:stay_prime/utils/listing_utils.dart';
 
 import '../../../utils/app_constant.dart';
 import 'chat_screen.dart';
@@ -137,6 +138,53 @@ class InquiresScreen extends StatelessWidget {
               }),
             ),
             SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Obx(() => Row(
+                children: [
+                  for (final opt in const [
+                    ('all', 'All'),
+                    ('rent', 'For Rent'),
+                    ('sale', 'For Sale'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: GestureDetector(
+                        onTap: () => controller.selectPurposeFilter(opt.$1),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: controller.selectedPurposeFilter.value ==
+                                    opt.$1
+                                ? AppColor.primaryColor
+                                : AppColor.whiteColor,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: controller.selectedPurposeFilter.value ==
+                                      opt.$1
+                                  ? AppColor.primaryColor
+                                  : const Color(0xffE5E7EB),
+                            ),
+                          ),
+                          child: Text(
+                            opt.$2,
+                            style: GoogleFonts.poppins(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: controller.selectedPurposeFilter.value ==
+                                      opt.$1
+                                  ? Colors.white
+                                  : AppColor.textColor,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              )),
+            ),
+            const SizedBox(height: 8),
             // ── Tab Bar ──
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -245,6 +293,11 @@ class InquiresScreen extends StatelessWidget {
                         item: item,
                         onChat: () async {
                           print('item.tenant?.name===${item.tenant?.name}');
+                          final locParts = [
+                            item.listing?.city ?? '',
+                            item.listing?.state ?? '',
+                            item.listing?.country ?? '',
+                          ].where((e) => e.trim().isNotEmpty).toList();
                           await Get.to(
                                 () => const ChatScreen(),
                             arguments: {
@@ -253,7 +306,17 @@ class InquiresScreen extends StatelessWidget {
                                   ? AppConstant.imageUrl + item.tenant!.profilePicUrl!
                                   : '',
                               'name': item.tenant?.name ?? '',
-                              'enquiryId': item.latestMessage?.enquiryId,
+                              'enquiryId': item.id ?? item.latestMessage?.enquiryId,
+                              'userId': item.tenantId ?? item.tenant?.id ?? 0,
+                              'listingId': item.listing?.listingId ?? item.listingId?.toString() ?? '',
+                              'propertyTitle': item.listing?.title ?? '',
+                              'address': locParts.join(', '),
+                              'purpose': item.listing?.purpose ?? 'rent',
+                              'salePrice': item.listing?.salePrice,
+                              'currency': item.listing?.currency ?? 'USD',
+                              'city': item.listing?.city ?? '',
+                              'state': item.listing?.state ?? '',
+                              'country': item.listing?.country ?? '',
                             },
                           );
                           controller.getEnquiries(isRefresh: true);
@@ -388,13 +451,42 @@ class _InquiryCard extends StatelessWidget {
 
                     const SizedBox(height: 2),
 
-                    Text(
-                      listing?.title ?? '',
-                      style: GoogleFonts.poppins(
-                        color: AppColor.textColor,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            listing?.title ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              color: AppColor.textColor,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        if (listing?.purpose == 'sale')
+                          Container(
+                            margin: const EdgeInsets.only(left: 6),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: AppColor.primaryColor.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              listing?.salePrice != null &&
+                                      listing!.salePrice! > 0
+                                  ? 'SALE • ${ListingUtils.formatPriceNumber(listing.salePrice!, currency: listing.currency ?? 'USD')}'
+                                  : 'FOR SALE',
+                              style: GoogleFonts.poppins(
+                                color: AppColor.primaryColor,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
 
                     const SizedBox(height: 6),

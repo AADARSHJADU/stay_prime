@@ -1,3 +1,5 @@
+import 'package:stay_prime/utils/listing_utils.dart';
+
 class GetListingModel {
   bool? success;
   String? message;
@@ -93,6 +95,21 @@ class Items {
   int? enquiriesCount;
   bool? isActive;
   bool? isArchived;
+  bool? isBooked;
+  String? stayType;
+  String? purpose;
+  String? salePrice;
+  String? currency;
+  String? saleStatus;
+  String? sellerType;
+  int? bedrooms;
+  String? landUseType;
+  bool? isBoosted;
+  bool? isActivelyBoosted;
+  String? boostStartedAt;
+  String? boostExpiresAt;
+  int? boostPlanId;
+  BoostPlanInfo? boostPlan;
   String? createdAt;
   String? updatedAt;
   List<Images>? images;
@@ -139,6 +156,21 @@ class Items {
         this.enquiriesCount,
         this.isActive,
         this.isArchived,
+        this.isBooked,
+        this.stayType,
+        this.purpose,
+        this.salePrice,
+        this.currency,
+        this.saleStatus,
+        this.sellerType,
+        this.bedrooms,
+        this.landUseType,
+        this.isBoosted,
+        this.isActivelyBoosted,
+        this.boostStartedAt,
+        this.boostExpiresAt,
+        this.boostPlanId,
+        this.boostPlan,
         this.createdAt,
         this.updatedAt,
         this.deletedAt,
@@ -188,6 +220,21 @@ class Items {
     enquiriesCount = json['enquiriesCount'];
     isActive = json['isActive'];
     isArchived = json['isArchived'];
+    isBooked = json['isBooked'];
+    stayType = json['stayType']?.toString();
+    purpose = json['purpose']?.toString();
+    salePrice = json['salePrice']?.toString();
+    currency = json['currency']?.toString();
+    saleStatus = json['saleStatus']?.toString();
+    sellerType = json['sellerType']?.toString();
+    bedrooms = int.tryParse(json['bedrooms']?.toString() ?? '');
+    landUseType = json['landUseType']?.toString();
+    isBoosted = json['isBoosted'];
+    isActivelyBoosted = json['isActivelyBoosted'];
+    boostStartedAt = json['boostStartedAt']?.toString();
+    boostExpiresAt = json['boostExpiresAt']?.toString();
+    boostPlanId = int.tryParse(json['boostPlanId']?.toString() ?? '');
+    boostPlan = json['boostPlan'] != null ? BoostPlanInfo.fromJson(json['boostPlan']) : null;
     createdAt = json['createdAt'];
     updatedAt = json['updatedAt'];
     deletedAt = json['deletedAt'];
@@ -246,6 +293,23 @@ class Items {
     data['enquiriesCount'] = this.enquiriesCount;
     data['isActive'] = this.isActive;
     data['isArchived'] = this.isArchived;
+    data['isBooked'] = this.isBooked;
+    data['stayType'] = this.stayType;
+    data['purpose'] = this.purpose;
+    data['salePrice'] = this.salePrice;
+    data['currency'] = this.currency;
+    data['saleStatus'] = this.saleStatus;
+    data['sellerType'] = this.sellerType;
+    data['bedrooms'] = this.bedrooms;
+    data['landUseType'] = this.landUseType;
+    data['isBoosted'] = this.isBoosted;
+    data['isActivelyBoosted'] = this.isActivelyBoosted;
+    data['boostStartedAt'] = this.boostStartedAt;
+    data['boostExpiresAt'] = this.boostExpiresAt;
+    data['boostPlanId'] = this.boostPlanId;
+    if (this.boostPlan != null) {
+      data['boostPlan'] = this.boostPlan!.toJson();
+    }
     data['createdAt'] = this.createdAt;
     data['updatedAt'] = this.updatedAt;
     data['deletedAt'] = this.deletedAt;

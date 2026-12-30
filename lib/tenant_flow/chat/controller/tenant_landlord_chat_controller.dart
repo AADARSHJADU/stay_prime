@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
@@ -47,8 +48,18 @@ class TenantLandlordChatController extends GetxController {
   late String enquiryId;
   late String listingId;
   late int peerId;
+  late String purpose;
+  double? salePrice;
+  late String currency;
+  late String city;
+  late String state;
+  late String country;
+  late String listingCode;
 
   final RxBool isOnline = false.obs;
+  final RxString enquiryStatus = 'open'.obs;
+  bool get isEnquiryClosed =>
+      enquiryStatus.value == 'closed' || enquiryStatus.value == 'resolved';
 
   final messageController = TextEditingController();
   final scrollController = ScrollController();
@@ -80,6 +91,13 @@ class TenantLandlordChatController extends GetxController {
     enquiryId     = args['enquiryId']?.toString() ?? '';
     listingId     = args['listingId']?.toString() ?? '';
     peerId        = int.tryParse(args['userId']?.toString() ?? '') ?? 0;
+    purpose       = args['purpose']?.toString() ?? 'rent';
+    salePrice     = double.tryParse(args['salePrice']?.toString() ?? '');
+    currency      = args['currency']?.toString() ?? 'USD';
+    city          = args['city']?.toString() ?? '';
+    state         = args['state']?.toString() ?? '';
+    country       = args['country']?.toString() ?? '';
+    listingCode   = args['listingCode']?.toString() ?? '';
     final avatarRaw = args['avatar'] as String? ?? '';
     avatarAsset = avatarRaw.isNotEmpty
         ? avatarRaw  // already full URL pass hoti hai TenantMessageListController se
@@ -212,6 +230,8 @@ class TenantLandlordChatController extends GetxController {
         final body = jsonDecode(response.body);
         final chatResponse = GetAllMessageChatModel.fromJson(body);
         if (chatResponse.success == true) {
+          enquiryStatus.value =
+              (chatResponse.data?.status ?? 'open').toLowerCase();
           final items = chatResponse.data?.items ?? [];
           // API latest-first → reverse for oldest-first display
           getAllMessages.assignAll(items.reversed.toList());
@@ -282,6 +302,7 @@ class TenantLandlordChatController extends GetxController {
         final data = body['data'];
         final newId = data?['id'] as int?;
         final attachmentUrl = data?['attachmentUrl']?.toString();
+        final attachmentType = data?['attachmentType']?.toString();
 
         if (newId != null) {
           final idx = getAllMessages.indexWhere((m) => m.id == tempItem.id);
@@ -293,8 +314,10 @@ class TenantLandlordChatController extends GetxController {
               content: '',
               isRead: tempItem.isRead,
               createdAt: tempItem.createdAt,
+              attachmentUrl: attachmentUrl,
+              attachmentType: attachmentType,
               attachment: attachmentUrl?.isNotEmpty == true
-                  ? AppConstant.imageUrl + attachmentUrl!
+                  ? null
                   : tempItem.attachment,
             );
           }
@@ -528,6 +551,17 @@ class TenantLandlordChatController extends GetxController {
     );
     if (picked != null) {
       await sendImageMessage(File(picked.path));   // 👈 pick hote hi send
+    }
+  }
+
+  Future<void> pickDocument() async {
+    final result = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png', 'webp'],
+    );
+    final path = result?.files.single.path;
+    if (path != null && path.isNotEmpty) {
+      await sendImageMessage(File(path));
     }
   }
 

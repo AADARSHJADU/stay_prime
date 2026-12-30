@@ -1,11 +1,16 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stay_prime/landlord_flow/inquiries/screen/chat_screen.dart';
+import 'package:stay_prime/tenant_flow/subscription/screen/tenant_subscription_screen.dart';
 import 'package:stay_prime/utils/images.dart';
+import 'package:stay_prime/utils/listing_utils.dart';
 
 import '../../../utils/app_constant.dart';
 import '../model/view_listing_model.dart';
@@ -119,9 +124,43 @@ class ListingDetailController extends GetxController {
         .join(', ');
   }
 
+  bool get isSale => listingDetail.value?.purpose == 'sale';
+
+  bool get canBoost {
+    final d = listingDetail.value;
+    if (d == null) return false;
+    return ListingUtils.canBoostListing(
+      status: d.status,
+      isArchived: d.isArchived,
+      purpose: d.purpose,
+      isBooked: d.isBooked,
+      saleStatus: d.saleStatus,
+      isActivelyBoosted: d.isActivelyBoosted,
+      isBoosted: d.isBoosted,
+      boostExpiresAt: d.boostExpiresAt,
+    );
+  }
+
+  bool get isActivelyBoosted {
+    final d = listingDetail.value;
+    if (d == null) return false;
+    return ListingUtils.isListingBoostActive(
+      isActivelyBoosted: d.isActivelyBoosted,
+      isBoosted: d.isBoosted,
+      boostExpiresAt: d.boostExpiresAt,
+    );
+  }
+
   // Price string
   String get price {
     final d = listingDetail.value;
+    if (d?.purpose == 'sale') {
+      if (d?.salePrice == null) return 'N/A';
+      return ListingUtils.formatPriceNumber(
+        d!.salePrice!,
+        currency: d.currency ?? 'USD',
+      );
+    }
     if (d?.rentPrice == null) return 'N/A';
 
     final price = double.tryParse(d!.rentPrice.toString());
@@ -137,6 +176,95 @@ class ListingDetailController extends GetxController {
         unit[0].toUpperCase() + unit.substring(1).toLowerCase();
 
     return 'XAF $formattedPrice/$formattedUnit';
+  }
+
+  Future<void> openBoostProperty() async {
+    final targetId = listingDetail.value?.listingId ?? listingId;
+    await Get.to(
+      () => TenantSubscriptionScreen(),
+      arguments: {
+        'whichCall': 'landlord',
+        'listingId': targetId,
+      },
+    );
+    await _fetchListingDetail(listingId);
+  }
+
+  Future<void> updateSaleStatus(String saleStatus) async {
+    final targetId = listingDetail.value?.listingId ?? listingId;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token') ?? '';
+      if (token.isEmpty) return;
+
+      final url =
+          '${AppConstant.baseUrl}${AppConstant.landlordListings}/$targetId/sale-status';
+      final response = await http.patch(
+        Uri.parse(url),
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+          "Authorization": "Bearer $token",
+        },
+        body: jsonEncode({"saleStatus": saleStatus}),
+      );
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 200) {
+        Get.snackbar(
+          'Updated',
+          body['message']?.toString() ?? 'Sale status updated',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        await _fetchListingDetail(listingId);
+      } else {
+        Get.snackbar(
+          'Error',
+          body['message']?.toString() ?? 'Failed to update sale status',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+      }
+    } catch (e) {
+      debugPrint('Error updating sale status: $e');
+    }
+  }
+
+  Future<void> downloadAuthorityDocument(SaleDocumentItem doc) async {
+    final targetId = listingDetail.value?.listingId ?? listingId;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token') ?? '';
+      if (token.isEmpty || doc.id == null) return;
+
+      final url =
+          '${AppConstant.baseUrl}landlord/listings/$targetId/sale-documents/${doc.id}';
+      final response = await http.get(
+        Uri.parse(url),
+        headers: {
+          "Authorization": "Bearer $token",
+        },
+      );
+
+      if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
+        final dir = await getTemporaryDirectory();
+        final fileName = (doc.originalName ?? 'authority_document.pdf')
+            .replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+        final file = File('${dir.path}/$fileName');
+        await file.writeAsBytes(response.bodyBytes);
+        await Share.shareXFiles([XFile(file.path)], text: doc.originalName);
+      } else {
+        Get.snackbar(
+          'Error',
+          'Could not download document (${response.statusCode})',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+      }
+    } catch (e) {
+      Get.snackbar(
+        'Error',
+        'Failed to open document: $e',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    }
   }
 
   // String get price {

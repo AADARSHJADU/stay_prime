@@ -10,6 +10,7 @@ import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:stay_prime/tenant_flow/filter/model/sale_filter_options_model.dart';
 import '../../../landlord_flow/add_listing/model/amenities_model.dart';
 import '../../../landlord_flow/add_listing/model/listing_type_model.dart';
 import '../../../landlord_flow/add_listing/model/property_type_model.dart';
@@ -57,6 +58,21 @@ class TenantFilterController extends GetxController {
 
 
   String _source = 'home'; // default
+  final RxString purpose = 'rent'.obs;
+  bool get isSaleMode => purpose.value == 'sale';
+
+  // Sale filter controllers & states
+  final minPriceTextController = TextEditingController();
+  final maxPriceTextController = TextEditingController();
+  final minAreaTextController = TextEditingController();
+  final maxAreaTextController = TextEditingController();
+  final RxString selectedCountry = ''.obs;
+  final RxString selectedCity = ''.obs;
+  final RxString selectedLandUseType = ''.obs;
+  final RxString selectedSaleBedrooms = ''.obs;
+  final RxString selectedSort = 'newest'.obs;
+  final Rx<SaleFilterOptionsModel> saleFilterOptions =
+      SaleFilterOptionsModel().obs;
 
 
   static const List<String> propertyTypes = [
@@ -231,6 +247,53 @@ class TenantFilterController extends GetxController {
 
   // void applyFilters() => Get.back();
   void applyFilters() {
+    if (isSaleMode) {
+      final minP = double.tryParse(minPriceTextController.text.trim());
+      final maxP = double.tryParse(maxPriceTextController.text.trim());
+      final minA = double.tryParse(minAreaTextController.text.trim());
+      final maxA = double.tryParse(maxAreaTextController.text.trim());
+      final bath = selectedBathroom.value.isEmpty
+          ? null
+          : int.tryParse(selectedBathroom.value);
+      final search = locationController.text.trim();
+
+      if (_source == 'map' && Get.isRegistered<TenantMapController>()) {
+        Get.find<TenantMapController>().applySaleFiltersAndFetch(
+          search: search.isNotEmpty ? search : null,
+          country: selectedCountry.value.isNotEmpty ? selectedCountry.value : null,
+          city: selectedCity.value.isNotEmpty ? selectedCity.value : null,
+          propertyTypeId: selectedPropertyTypeId.value,
+          listingTypeId: selectedListingTypeId.value,
+          minPrice: minP,
+          maxPrice: maxP,
+          minArea: minA,
+          maxArea: maxA,
+          bedrooms: selectedSaleBedrooms.value.isNotEmpty ? selectedSaleBedrooms.value : null,
+          bathrooms: bath,
+          landUseType: selectedLandUseType.value.isNotEmpty ? selectedLandUseType.value : null,
+          sort: selectedSort.value,
+        );
+      } else if (Get.isRegistered<TenantHomeController>()) {
+        Get.find<TenantHomeController>().applySaleFiltersAndFetch(
+          search: search.isNotEmpty ? search : null,
+          country: selectedCountry.value.isNotEmpty ? selectedCountry.value : null,
+          city: selectedCity.value.isNotEmpty ? selectedCity.value : null,
+          propertyTypeId: selectedPropertyTypeId.value,
+          listingTypeId: selectedListingTypeId.value,
+          minPrice: minP,
+          maxPrice: maxP,
+          minArea: minA,
+          maxArea: maxA,
+          bedrooms: selectedSaleBedrooms.value.isNotEmpty ? selectedSaleBedrooms.value : null,
+          bathrooms: bath,
+          landUseType: selectedLandUseType.value.isNotEmpty ? selectedLandUseType.value : null,
+          sort: selectedSort.value,
+        );
+      }
+      Get.back();
+      return;
+    }
+
     final params = _buildFilterParams();
 
     // Check karo kaunsa controller registered hai
@@ -416,11 +479,30 @@ class TenantFilterController extends GetxController {
     chatAvailable.value = false;
     phoneAvailable.value = false;
 
+    // Sale resets
+    minPriceTextController.clear();
+    maxPriceTextController.clear();
+    minAreaTextController.clear();
+    maxAreaTextController.clear();
+    selectedCountry.value = '';
+    selectedCity.value = '';
+    selectedLandUseType.value = '';
+    selectedSaleBedrooms.value = '';
+    selectedSort.value = 'newest';
+
     // Dono controllers reset karo agar registered hain
     if (_source == 'map' && Get.isRegistered<TenantMapController>()) {
-      Get.find<TenantMapController>().fetchMapListingFilter();
-    }else if (Get.isRegistered<TenantHomeController>()) {
-      Get.find<TenantHomeController>().fetchHomeData();
+      if (isSaleMode) {
+        Get.find<TenantMapController>().fetchSearchListings();
+      } else {
+        Get.find<TenantMapController>().fetchMapListingFilter();
+      }
+    } else if (Get.isRegistered<TenantHomeController>()) {
+      if (isSaleMode) {
+        Get.find<TenantHomeController>().fetchBuyHomeData();
+      } else {
+        Get.find<TenantHomeController>().fetchHomeData();
+      }
     }
   }
 
@@ -473,6 +555,10 @@ class TenantFilterController extends GetxController {
   @override
   void onClose() {
     locationController.dispose();
+    minPriceTextController.dispose();
+    maxPriceTextController.dispose();
+    minAreaTextController.dispose();
+    maxAreaTextController.dispose();
     super.onClose();
   }
 
@@ -481,20 +567,37 @@ class TenantFilterController extends GetxController {
     super.onInit();
     final args = Get.arguments as Map<String, dynamic>? ?? {};
     _source = args['source'] as String? ?? 'home';
+    purpose.value = args['purpose']?.toString() ?? 'rent';
     tenantListingTypes();
     tenantPropertyType();
     tenantAmenities();
-    // fetchListings(
-    //   furnishingStatus: 'furnished',
-    //   roomDetails: '2 BHK',
-    //   bathrooms: 2,
-    //   duration: 'per_month',
-    //   propertyTypeId: 1,
-    //   listingTypeId: 2,
-    //   minPrice: 5000,
-    //   maxPrice: 15000,
-    //   isFeatured: true,
-    // );
+    if (isSaleMode) {
+      fetchSaleFilterOptions();
+    }
+  }
+
+  Future<void> fetchSaleFilterOptions() async {
+    try {
+      final uri = Uri.parse(
+        '${AppConstant.baseUrl}${AppConstant.saleFilterOptions}',
+      );
+      final response = await http.get(
+        uri,
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+        },
+      );
+      if (response.statusCode == 200) {
+        final body = jsonDecode(response.body);
+        final data = body['data'];
+        if (data is Map<String, dynamic>) {
+          saleFilterOptions.value = SaleFilterOptionsModel.fromJson(data);
+        }
+      }
+    } catch (e) {
+      debugPrint('Error fetchSaleFilterOptions: $e');
+    }
   }
 
 

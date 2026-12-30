@@ -7,12 +7,14 @@ import 'package:stay_prime/tenant_flow/dashboard/controller/tenant_home_controll
 import 'package:stay_prime/utils/app_color.dart';
 import 'package:stay_prime/utils/app_constant.dart';
 import 'package:stay_prime/utils/images.dart';
+import 'package:stay_prime/utils/listing_utils.dart';
 
 import '../../../utils/app_color.dart';
 import '../../filter/screen/tenant_filter_screen.dart';
 import '../../review/screen/review_screen.dart';
 import '../model/recommendations_listing_model.dart';
 import '../model/tenant_listing_model.dart' hide Images;
+import '../model/tenant_listing_model.dart' as tenant_model show Images;
 
 /*without shimmer code */
 // class TenantHomeScreen extends StatelessWidget {
@@ -1755,6 +1757,9 @@ class TenantHomeScreen extends StatelessWidget {
           _buildBlueHeader(context, controller),
           Expanded(
             child: Obx(() {
+              if (controller.isBuyMode) {
+                return _buildBuyBody(context, controller);
+              }
               if (controller.isLoading.value) {
                 return Center(
                   child: Column(
@@ -1841,39 +1846,58 @@ class TenantHomeScreen extends StatelessWidget {
         16,
         MediaQuery.of(context).padding.top + 8,
         16,
-        16,
+        14,
       ),
       color: AppColor.primaryColor,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
         children: [
-          Obx(() {
-            return c.selectedLocation.value.isEmpty
-                ? const SizedBox()
-                : SvgPicture.asset(
-                    ProjectImages.location,
-                    width: 18,
-                    height: 18,
-                    colorFilter: const ColorFilter.mode(
-                      Colors.white,
-                      BlendMode.srcIn,
-                    ),
-                  );
-          }),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Obx(
-              () => Row(
-                children: [
-                  c.selectedLocation.value.isEmpty
-                      ? const SizedBox()
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Obx(() {
+                return c.selectedLocation.value.isEmpty
+                    ? const SizedBox()
+                    : SvgPicture.asset(
+                        ProjectImages.location,
+                        width: 18,
+                        height: 18,
+                        colorFilter: const ColorFilter.mode(
+                          Colors.white,
+                          BlendMode.srcIn,
+                        ),
+                      );
+              }),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Obx(
+                  () => Row(
+                    children: [
+                      c.selectedLocation.value.isEmpty
+                          ? const SizedBox()
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      c.selectedLocation.value,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.poppins(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    const Icon(
+                                      Icons.keyboard_arrow_down,
+                                      color: Colors.white,
+                                      size: 20,
+                                    ),
+                                  ],
+                                ),
                                 Text(
-                                  c.selectedLocation.value,
+                                  c.selectedCityLocation.value,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: GoogleFonts.poppins(
@@ -1882,41 +1906,540 @@ class TenantHomeScreen extends StatelessWidget {
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
-                                const Icon(
-                                  Icons.keyboard_arrow_down,
-                                  color: Colors.white,
-                                  size: 20,
-                                ),
                               ],
                             ),
-                            Text(
-                              c.selectedCityLocation.value,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.poppins(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: c.onNotifications,
+                child: SvgPicture.asset(
+                  ProjectImages.notificationIconTenant,
+                  width: 22,
+                  height: 22,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          // Primary RENT / BUY Mode Switcher
+          Obx(
+            () => Container(
+              height: 38,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                children: [
+                  _modeTab(c, 'rent', 'RENT'),
+                  _modeTab(c, 'buy', 'BUY'),
                 ],
               ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          GestureDetector(
-            onTap: c.onNotifications,
-            child: SvgPicture.asset(
-              ProjectImages.notificationIconTenant,
-              width: 22,
-              height: 22,
             ),
           ),
         ],
       ),
     );
+  }
+
+  Widget _modeTab(TenantHomeController c, String mode, String label) {
+    final selected = c.activeMode.value == mode;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => c.switchMode(mode),
+        child: Container(
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? Colors.white : Colors.transparent,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Text(
+            label,
+            style: GoogleFonts.poppins(
+              color: selected ? AppColor.primaryColor : Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.5,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBuyBody(BuildContext context, TenantHomeController c) {
+    if (c.isBuyLoading.value) {
+      return Center(
+        child: CircularProgressIndicator(
+          color: AppColor.primaryColor,
+          strokeWidth: 3,
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      color: AppColor.primaryColor,
+      onRefresh: c.fetchBuyHomeData,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildBuySearchBar(c),
+            const SizedBox(height: 20),
+            _sectionHeader('Browse by Property Type', null),
+            const SizedBox(height: 12),
+            _buildBuyPropertyTypes(c),
+            const SizedBox(height: 24),
+            _sectionHeader(
+              'Featured for Sale',
+              () => c.onSeeAll('Featured for Sale'),
+            ),
+            const SizedBox(height: 12),
+            _buildSaleHorizontalList(c, c.saleFeaturedListings, 'No featured properties for sale'),
+            const SizedBox(height: 24),
+            _sectionHeader(
+              'Recently Added',
+              () => c.onSeeAll('Recently Added'),
+            ),
+            const SizedBox(height: 12),
+            _buildSaleHorizontalList(c, c.saleRecentListings, 'No properties for sale yet'),
+            if (c.saleRecentViewedListings.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              _sectionHeader('Recently Viewed', null),
+              const SizedBox(height: 12),
+              _buildSaleHorizontalList(c, c.saleRecentViewedListings, ''),
+            ],
+            const SizedBox(height: 24),
+            _sectionHeader(
+              'Recommended for You',
+              () => c.onSeeAll('Recommended'),
+            ),
+            const SizedBox(height: 12),
+            _buildSaleRecommendedList(c),
+            const SizedBox(height: 24),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBuySearchBar(TenantHomeController c) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: Material(
+              color: AppColor.whiteColor,
+              borderRadius: BorderRadius.circular(6),
+              elevation: 2,
+              shadowColor: Colors.black26,
+              child: Container(
+                height: 48,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    InkWell(
+                      onTap: c.openSearch,
+                      child: SvgPicture.asset(
+                        ProjectImages.search,
+                        width: 18,
+                        height: 18,
+                        colorFilter: const ColorFilter.mode(
+                          Color(0xff676767),
+                          BlendMode.srcIn,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: InkWell(
+                        onTap: c.openSearch,
+                        child: Text(
+                          'Search houses, apartments, land by city...',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            color: const Color(0xff676767),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Container(
+                      height: 28,
+                      width: 1,
+                      color: AppColor.greyColor.withOpacity(0.5),
+                    ),
+                    const SizedBox(width: 8),
+                    InkWell(
+                      onTap: () {
+                        Get.to(
+                          () => TenantFilterScreen(),
+                          arguments: {'source': 'home', 'purpose': 'sale'},
+                        );
+                      },
+                      child: SvgPicture.asset(
+                        ProjectImages.filterTenant,
+                        width: 20,
+                        height: 20,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Material(
+            color: AppColor.primaryColor,
+            borderRadius: BorderRadius.circular(6),
+            elevation: 2,
+            child: InkWell(
+              onTap: c.openBuyMapView,
+              borderRadius: BorderRadius.circular(6),
+              child: const SizedBox(
+                width: 48,
+                height: 48,
+                child: Icon(Icons.map_outlined, color: Colors.white, size: 22),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBuyPropertyTypes(TenantHomeController c) {
+    return Obx(() {
+      final types = TenantHomeController.propertyTypesNew;
+      if (types.isEmpty) return const SizedBox.shrink();
+      return SizedBox(
+        height: 90,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          itemCount: types.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 10),
+          itemBuilder: (_, index) {
+            final pt = types[index];
+            final rawIcon = pt.icon ?? '';
+            final fullIconUrl = ListingUtils.resolveImageUrl(rawIcon);
+            return GestureDetector(
+              onTap: () => c.onPropertyTypeClicked(pt),
+              child: Container(
+                width: 108,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xffF3F4F6)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColor.blackColor.withValues(alpha: 0.08),
+                      blurRadius: 4,
+                      offset: const Offset(2, 2),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (fullIconUrl.isNotEmpty)
+                      Image.network(
+                        fullIconUrl,
+                        width: 24,
+                        height: 24,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => Icon(
+                          Icons.home_work_outlined,
+                          size: 22,
+                          color: AppColor.primaryColor,
+                        ),
+                      )
+                    else
+                      Icon(
+                        Icons.home_work_outlined,
+                        size: 22,
+                        color: AppColor.primaryColor,
+                      ),
+                    const SizedBox(height: 8),
+                    Text(
+                      pt.name ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        color: AppColor.blackColor,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      );
+    });
+  }
+
+  Widget _buildSaleHorizontalList(
+    TenantHomeController c,
+    RxList<Items> list,
+    String emptyLabel,
+  ) {
+    return Obx(() {
+      if (list.isEmpty) {
+        if (emptyLabel.isEmpty) return const SizedBox.shrink();
+        return SizedBox(
+          height: 110,
+          child: Center(
+            child: Text(
+              emptyLabel,
+              style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[600]),
+            ),
+          ),
+        );
+      }
+      return SizedBox(
+        height: 235,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          itemCount: list.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 12),
+          itemBuilder: (_, index) => _saleListingCard(c, list[index]),
+        ),
+      );
+    });
+  }
+
+  Widget _saleListingCard(TenantHomeController c, Items item) {
+    final imageUrl = getImageUrl(item);
+    final resolvedImg = ListingUtils.resolveImageUrl(imageUrl);
+    final currency = item.currency ?? 'XAF';
+    final priceStr = ListingUtils.formatPriceNumber(item.salePrice);
+    final saleStatusLabel = ListingUtils.formatSaleStatus(item.saleStatus);
+    final areaText = (item.propertyArea != null && item.propertyArea!.isNotEmpty)
+        ? '${item.propertyArea} ${item.propertyUnit ?? 'sqm'}'
+        : '';
+    final specText = item.bedrooms != null
+        ? '${item.bedrooms} Beds${areaText.isNotEmpty ? ' • $areaText' : ''}'
+        : (item.landUseType != null && item.landUseType!.isNotEmpty)
+            ? '${item.landUseType}${areaText.isNotEmpty ? ' • $areaText' : ''}'
+            : areaText;
+
+    return GestureDetector(
+      onTap: () => c.onPropertyTapNew(item.listingId.toString()),
+      child: Container(
+        width: 205,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0xffE5E7EB)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              children: [
+                resolvedImg.isNotEmpty
+                    ? Image.network(
+                        resolvedImg,
+                        width: 205,
+                        height: 118,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(
+                          width: 205,
+                          height: 118,
+                          color: Colors.grey[200],
+                          child: const Icon(Icons.image_not_supported),
+                        ),
+                      )
+                    : Image.asset(
+                        ProjectImages.propertyImg,
+                        width: 205,
+                        height: 118,
+                        fit: BoxFit.cover,
+                      ),
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: item.saleStatus == 'sold'
+                          ? const Color(0xffDC2626)
+                          : item.saleStatus == 'under_offer'
+                              ? const Color(0xffD97706)
+                              : AppColor.primaryColor,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      saleStatusLabel,
+                      style: GoogleFonts.poppins(
+                        color: Colors.white,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Obx(() {
+                    final isFav = controller.isListingFavorited(item.listingId.toString());
+                    return InkWell(
+                      onTap: () => c.addFavoritesListing(item.listingId.toString(), 'sale'),
+                      child: isFav
+                          ? SvgPicture.asset(ProjectImages.likeTrendingStay, width: 18, height: 18)
+                          : SvgPicture.asset(ProjectImages.disLike, width: 18, height: 18),
+                    );
+                  }),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$currency $priceStr',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      color: AppColor.primaryColor,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    item.title ?? 'Property for sale',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      color: AppColor.textColor,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      SvgPicture.asset(
+                        ProjectImages.location,
+                        width: 11,
+                        height: 11,
+                        color: const Color(0xff6B7280),
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          [item.city, item.state, item.country]
+                              .where((e) => e != null && e.isNotEmpty)
+                              .join(', '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            color: const Color(0xff6B7280),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (specText.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      specText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        color: AppColor.textColor,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSaleRecommendedList(TenantHomeController c) {
+    return Obx(() {
+      if (c.saleRecommendedListings.isEmpty) {
+        return SizedBox(
+          height: 90,
+          child: Center(
+            child: Text(
+              'No recommended sale properties',
+              style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[600]),
+            ),
+          ),
+        );
+      }
+      return SizedBox(
+        height: 235,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          itemCount: c.saleRecommendedListings.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 12),
+          itemBuilder: (_, index) {
+            final rec = c.saleRecommendedListings[index];
+            final mapped = Items(
+              id: rec.id,
+              listingId: rec.listingId,
+              title: rec.title,
+              city: rec.city,
+              state: rec.state,
+              country: rec.country,
+              propertyArea: rec.propertyArea,
+              propertyUnit: rec.propertyUnit,
+              purpose: rec.purpose ?? 'sale',
+              salePrice: rec.salePrice,
+              currency: rec.currency,
+              saleStatus: rec.saleStatus,
+              bedrooms: rec.bedrooms,
+              images: rec.images
+                  ?.map((e) => tenant_model.Images(
+                        id: e.id,
+                        imageUrl: e.imageUrl,
+                        sortOrder: e.sortOrder,
+                        isMain: e.isMain,
+                      ))
+                  .toList(),
+            );
+            return _saleListingCard(c, mapped);
+          },
+        ),
+      );
+    });
   }
 
   // ── SEARCH BAR ───────────────────────────────────────────────────────────────

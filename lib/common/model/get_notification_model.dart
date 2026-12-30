@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 class GetNotificationListModel {
   bool? success;
   String? message;
@@ -42,18 +44,26 @@ class Data {
   });
 
   Data.fromJson(Map<String, dynamic> json) {
-    if (json['items'] != null) {
+    if (json['items'] is List) {
       items = <GetNotificationListDataModel>[];
 
-      json['items'].forEach((v) {
-        items!.add(
-          GetNotificationListDataModel.fromJson(v),
-        );
-      });
+      for (final v in (json['items'] as List)) {
+        if (v is Map<String, dynamic>) {
+          items!.add(GetNotificationListDataModel.fromJson(v));
+        } else if (v is Map) {
+          items!.add(
+            GetNotificationListDataModel.fromJson(
+              Map<String, dynamic>.from(v),
+            ),
+          );
+        }
+      }
     }
 
-    pagination = json['pagination'] != null
-        ? Pagination.fromJson(json['pagination'])
+    pagination = json['pagination'] is Map
+        ? Pagination.fromJson(
+            Map<String, dynamic>.from(json['pagination'] as Map),
+          )
         : null;
   }
 
@@ -99,19 +109,48 @@ class GetNotificationListDataModel {
   });
 
   GetNotificationListDataModel.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    userId = json['userId'];
-    title = json['title'];
-    message = json['message'];
-    type = json['type'];
-    isRead = json['isRead'];
+    id = json['id'] is int
+        ? json['id'] as int
+        : int.tryParse(json['id']?.toString() ?? '');
+    userId = json['userId'] is int
+        ? json['userId'] as int
+        : int.tryParse(json['userId']?.toString() ?? '');
+    title = json['title']?.toString();
+    message = json['message']?.toString();
+    type = json['type']?.toString();
+    isRead = json['isRead'] is bool ? json['isRead'] as bool : null;
 
-    data = json['data'] != null
-        ? NotificationData.fromJson(json['data'])
-        : null;
+    data = _parseNotificationData(json['data']);
 
-    createdAt = json['createdAt'];
-    updatedAt = json['updatedAt'];
+    createdAt = json['createdAt']?.toString();
+    updatedAt = json['updatedAt']?.toString();
+  }
+
+  static NotificationData? _parseNotificationData(dynamic rawData) {
+    if (rawData == null) return null;
+    if (rawData is NotificationData) return rawData;
+    if (rawData is Map<String, dynamic>) {
+      return NotificationData.fromJson(rawData);
+    }
+    if (rawData is Map) {
+      return NotificationData.fromJson(Map<String, dynamic>.from(rawData));
+    }
+    if (rawData is String) {
+      final trimmed = rawData.trim();
+      if (trimmed.isEmpty) return null;
+      try {
+        final decoded = jsonDecode(trimmed);
+        if (decoded is Map<String, dynamic>) {
+          return NotificationData.fromJson(decoded);
+        }
+        if (decoded is Map) {
+          return NotificationData.fromJson(Map<String, dynamic>.from(decoded));
+        }
+      } catch (_) {
+        return null;
+      }
+    }
+    return null;
   }
 
   Map<String, dynamic> toJson() {
@@ -138,21 +177,37 @@ class GetNotificationListDataModel {
 class NotificationData {
   int? planId;
   String? type;
+  String? bookingId;
+  int? enquiryId;
+  String? listingId;
 
   NotificationData({
     this.planId,
     this.type,
+    this.bookingId,
+    this.enquiryId,
+    this.listingId,
   });
 
   NotificationData.fromJson(Map<String, dynamic> json) {
-    planId = json['planId'];
-    type = json['type'];
+    planId = json['planId'] != null
+        ? int.tryParse(json['planId'].toString())
+        : null;
+    type = json['type']?.toString();
+    bookingId = json['bookingId']?.toString();
+    enquiryId = json['enquiryId'] != null
+        ? int.tryParse(json['enquiryId'].toString())
+        : null;
+    listingId = json['listingId']?.toString();
   }
 
   Map<String, dynamic> toJson() {
     return {
       'planId': planId,
       'type': type,
+      'bookingId': bookingId,
+      'enquiryId': enquiryId,
+      'listingId': listingId,
     };
   }
 }
@@ -194,7 +249,9 @@ class Pagination {
     };
   }
 }
-/*class GetNotificationListModel {
+/*import 'dart:convert';
+
+class GetNotificationListModel {
   bool? success;
   String? message;
   Data? data;

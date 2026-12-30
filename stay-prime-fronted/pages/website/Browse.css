@@ -1,0 +1,11 @@
+.browse-page,
+.browse-page .font-sans {
+  font-family: 'Inter', sans-serif;
+}
+
+.browse-page h1,
+.browse-page h2,
+.browse-page h3 {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}

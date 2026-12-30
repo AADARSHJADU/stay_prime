@@ -187,10 +187,12 @@ class AddListingReviewScreen extends StatelessWidget {
   Widget _basicContent(AddListingReviewController c) {
     return Column(
       children: [
+        _infoRow('Purpose', c.basic.isSale ? 'For Sale' : 'For Rent'),
+        if (c.basic.isSale) _infoRow('Seller Role', c.sellerTypeDisplay),
         _infoRow('Property Type', c.propertyTypeLabel),
         _infoRow('Listing Type', c.listingTypeLabel),
         _infoRow('Title', c.propertyTitle),
-        _infoRow('Stay Type', c.getSelectedStayType),
+        if (!c.basic.isSale) _infoRow('Stay Type', c.getSelectedStayType),
         _infoRow('Description', c.description),
       ],
     );
@@ -447,11 +449,32 @@ class AddListingReviewScreen extends StatelessWidget {
         // _infoRow('Property Type', c.details.layoutLabel(c.details.layout.value)),
         _infoRow('Rooms', c.details.selectedBedroom.value),
         _infoRow('Bathrooms', c.details.selectedBathroom.value),
-        _infoRow('Furnishing\nStatus', c.furnishingLabel),
+        if (!c.basic.isSale) _infoRow('Furnishing\nStatus', c.furnishingLabel),
         _infoRow('Area', '${c.details.areaController.text} ${c.details.areaUnit.value}'),
-        _infoRow('Rent Price', c.rentDisplay),
-        _infoRow('Security Deposit', c.depositDisplay),
-        _infoRow('Available From', c.details.formattedAvailableDate),
+        if (c.basic.isSale) ...[
+          _infoRow('Sale Price', c.salePriceDisplay),
+          if (c.details.landUseType.value.isNotEmpty)
+            _infoRow('Land Use', c.details.landUseType.value.replaceAll('_', ' ')),
+          if (c.details.roadAccess.value.isNotEmpty)
+            _infoRow('Road Access', c.details.roadAccess.value),
+          if (c.details.selectedUtilities.isNotEmpty)
+            _infoRow('Utilities', c.details.selectedUtilities.join(', ')),
+          if (c.details.titleSurveyController.text.trim().isNotEmpty)
+            _infoRow('Title/Survey', c.details.titleSurveyController.text.trim()),
+          if (c.details.videoUrlController.text.trim().isNotEmpty)
+            _infoRow('Video Tour', c.details.videoUrlController.text.trim()),
+          if (c.photos.authorityDocumentName.value != null ||
+              c.photos.existingAuthorityDocumentName.value != null)
+            _infoRow(
+              'Authority Doc',
+              c.photos.authorityDocumentName.value ??
+                  c.photos.existingAuthorityDocumentName.value!,
+            ),
+        ] else ...[
+          _infoRow('Rent Price', c.rentDisplay),
+          _infoRow('Security Deposit', c.depositDisplay),
+          _infoRow('Available From', c.details.formattedAvailableDate),
+        ],
         const SizedBox(height: 4),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,

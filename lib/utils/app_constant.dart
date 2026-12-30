@@ -1,10 +1,10 @@
 class AppConstant {
 
-  static const String baseUrl = 'https://backend.stayprime.net/api/v1/';
+  static const String baseUrl = 'https://nice-slateblue-dolphin-31.hostingersite.com/api/v1/';
+  // static const String baseUrl = 'https://backend.stayprime.net/api/v1/';
   // static const String baseUrl = 'https://stayprime.shyampuja.com/api/v1/';
-  // static const String baseUrl = 'https://navajowhite-cobra-823658.hostingersite.com/api/v1/';
-  static const String imageUrl = 'https://backend.stayprime.net';
-  static const String socketUrl = 'https://backend.stayprime.net';
+  static const String imageUrl = 'https://nice-slateblue-dolphin-31.hostingersite.com';
+  static const String socketUrl = 'https://nice-slateblue-dolphin-31.hostingersite.com';
 
   static const String loginApi = 'auth/login';
   static const String registerApi = 'auth/register';
@@ -52,10 +52,19 @@ class AppConstant {
   static const String longStayBooking = 'tenant/long-stay-bookings';
   static const String getBookingDetail = 'common/public-listing/';
   static const String getSubscriptionsPlans = 'common/subscriptions/plans';
+  static const String createSubscriptionIntent = 'common/subscriptions/create-intent';
   static const String purchaseSubscription = 'common/subscriptions/purchase';
   static const String tenantInvoice = 'tenant/payments/invoice/';
   static const String activeSubscription = 'common/subscriptions/active';
+  static const String activeBoosts = 'common/subscriptions/active-boosts';
   static const String subscriptionHistory = 'common/subscriptions/history';
   static const String getNotification = 'common/notifications';
 
+  // Buy & Sell / Public / Sale Endpoints
+  static const String publicListing = 'common/public-listing/';
+  static const String saleFilterOptions = 'tenant/listings/sale/filter-options';
+  static const String saleRecentViews = 'tenant/listings/sale/recent-views';
+  static const String favoriteIds = 'common/favorites/ids';
+  static const String saleEnquiry = 'enquiries/sale';
+  static const String saleReports = 'common/sale-reports';
 }

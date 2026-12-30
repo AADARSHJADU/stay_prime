@@ -1,6 +1,4 @@
-import 'dart:io';
-
-import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:stay_prime/landlord_flow/add_listing/screen/add_listing_review_screen.dart';
@@ -15,10 +13,35 @@ class AddListingPhotosController extends GetxController {
 
   final RxnString mainPhotoPath = RxnString();
   final RxList<String> additionalPhotoPaths = <String>[].obs;
-  
-  // For edit mode - track existing images from API
+
+  // For edit mode - track existing images and retained image IDs from API
   final RxList<String> existingImageUrls = <String>[].obs;
   final RxString existingMainImageUrl = ''.obs;
+  final RxnInt existingMainImageId = RxnInt();
+  final RxList<int> existingAdditionalImageIds = <int>[].obs;
+
+  // Optional private authority/ownership document (Sale only)
+  final RxnString authorityDocumentPath = RxnString();
+  final RxnString authorityDocumentName = RxnString();
+  final RxnString existingAuthorityDocumentName = RxnString();
+
+  bool get isSale {
+    try {
+      return Get.find<AddListingBasicController>().isSale;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  List<int> get retainedImageIds {
+    final ids = <int>[];
+    if (existingMainImageId.value != null &&
+        existingMainImageUrl.value.isNotEmpty) {
+      ids.add(existingMainImageId.value!);
+    }
+    ids.addAll(existingAdditionalImageIds);
+    return ids;
+  }
 
   int get additionalCount => additionalPhotoPaths.length;
 
@@ -41,15 +64,29 @@ class AddListingPhotosController extends GetxController {
         for (var img in images) {
           final imageUrl = img['imageUrl']?.toString() ?? '';
           final isMain = img['isMain'] == true;
+          final imageId = img['id'] is int
+              ? img['id'] as int
+              : int.tryParse(img['id']?.toString() ?? '');
           print('imageUrl==$imageUrl');
           print('listingData==${listingData['images']}');
 
           if (isMain) {
-            existingMainImageUrl.value =imageUrl;
+            existingMainImageUrl.value = imageUrl;
+            existingMainImageId.value = imageId;
             mainPhotoPath.value = AppConstant.imageUrl + existingMainImageUrl.value;
           } else {
-            existingImageUrls.add( imageUrl);
+            existingImageUrls.add(imageUrl);
+            if (imageId != null) {
+              existingAdditionalImageIds.add(imageId);
+            }
           }
+        }
+      }
+      if (listingData != null && listingData['saleDocuments'] is List) {
+        final docs = listingData['saleDocuments'] as List;
+        if (docs.isNotEmpty && docs.first is Map) {
+          existingAuthorityDocumentName.value =
+              docs.first['originalName']?.toString() ?? 'Authority Document';
         }
       }
     }
@@ -57,7 +94,11 @@ class AddListingPhotosController extends GetxController {
 
   Future<void> pickMainPhoto() async {
     final file = await _pickImage();
-    if (file != null) mainPhotoPath.value = file.path;
+    if (file != null) {
+      mainPhotoPath.value = file.path;
+      existingMainImageUrl.value = '';
+      existingMainImageId.value = null;
+    }
   }
 
   Future<void> replaceMainPhoto() async => pickMainPhoto();
@@ -65,6 +106,24 @@ class AddListingPhotosController extends GetxController {
   void removeMainPhoto() {
     mainPhotoPath.value = null;
     existingMainImageUrl.value = '';
+    existingMainImageId.value = null;
+  }
+
+  Future<void> pickAuthorityDocument() async {
+    final result = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png', 'webp'],
+    );
+    final file = result?.files.single;
+    if (file?.path != null && file!.path!.isNotEmpty) {
+      authorityDocumentPath.value = file.path;
+      authorityDocumentName.value = file.name;
+    }
+  }
+
+  void removeAuthorityDocument() {
+    authorityDocumentPath.value = null;
+    authorityDocumentName.value = null;
   }
 
   Future<void> addAdditionalPhoto() async {

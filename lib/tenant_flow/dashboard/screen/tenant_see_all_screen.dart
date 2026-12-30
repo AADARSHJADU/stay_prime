@@ -8,30 +8,37 @@ import 'package:stay_prime/tenant_flow/dashboard/model/tenant_listing_model.dart
 import 'package:stay_prime/utils/app_color.dart';
 import 'package:stay_prime/utils/app_constant.dart';
 import 'package:stay_prime/utils/images.dart';
+import 'package:stay_prime/utils/listing_utils.dart';
 
 class TenantSeeAllScreen extends StatelessWidget {
   final String? initialSection;
   final String? categoryName;
   final int? listingTypeId;
+  final int? propertyTypeId;
+  final String purpose;
 
   const TenantSeeAllScreen({
     super.key,
     this.initialSection,
     this.categoryName,
     this.listingTypeId,
+    this.propertyTypeId,
+    this.purpose = 'rent',
   });
 
   @override
   Widget build(BuildContext context) {
     final tag = categoryName != null
-        ? 'cat_${listingTypeId ?? categoryName}'
-        : (initialSection ?? 'see_all');
+        ? 'cat_${purpose}_${propertyTypeId ?? listingTypeId ?? categoryName}'
+        : '${purpose}_${initialSection ?? 'see_all'}';
 
     final controller = Get.put(
       TenantSeeAllController(
         initialSection: initialSection,
         categoryName: categoryName,
         listingTypeId: listingTypeId,
+        propertyTypeId: propertyTypeId,
+        purpose: purpose,
       ),
       tag: tag,
     );
@@ -117,44 +124,70 @@ class TenantSeeAllScreen extends StatelessWidget {
           const SizedBox(width: 14),
           Expanded(
             child: Obx(() {
-              final section = controller.selectedSection.value;
-              final displayTitle = controller.categoryName != null &&
-                      controller.categoryName!.isNotEmpty
-                  ? controller.categoryName!
-                  : ((section == 'All' || section.isEmpty)
-                      ? 'All Stays'
-                      : section);
+                  final section = controller.selectedSection.value;
+                  final displayTitle = controller.categoryName != null &&
+                          controller.categoryName!.isNotEmpty
+                      ? controller.categoryName!
+                      : ((section == 'All' || section.isEmpty)
+                          ? (controller.isSaleMode ? 'Properties for Sale' : 'All Stays')
+                          : section);
 
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    displayTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.poppins(
-                      color: AppColor.textColor,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        displayTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          color: AppColor.textColor,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        '${controller.totalCount.value} properties found',
+                        style: GoogleFonts.poppins(
+                          color: Colors.grey[600],
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ],
+                  );
+                }),
+              ),
+              if (controller.isSaleMode)
+                InkWell(
+                  onTap: controller.openMapView,
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: AppColor.primaryColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.map_outlined, size: 16, color: AppColor.primaryColor),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Map',
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColor.primaryColor,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  Text(
-                    '${controller.totalCount.value} properties found',
-                    style: GoogleFonts.poppins(
-                      color: Colors.grey[600],
-                      fontSize: 12,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                ],
-              );
-            }),
+                ),
+            ],
           ),
-        ],
-      ),
-    );
-  }
+        );
+      }
 
   // ── SEARCH & FILTER CHIPS ──────────────────────────────────────────────────
 
@@ -390,7 +423,9 @@ class TenantSeeAllScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          item.listingType?.name ?? 'For Rent',
+                          item.purpose == 'sale'
+                              ? ListingUtils.formatSaleStatus(item.saleStatus)
+                              : (item.listingType?.name ?? 'For Rent'),
                           style: GoogleFonts.poppins(
                             color: Colors.white,
                             fontSize: 10,
@@ -449,38 +484,41 @@ class TenantSeeAllScreen extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'XAF ${_formatPrice(item.rentPrice)}/${_formatRentUnit(item.rentPriceUnit)}',
+                        item.purpose == 'sale'
+                            ? '${item.currency ?? 'XAF'} ${ListingUtils.formatPriceNumber(item.salePrice)}'
+                            : 'XAF ${_formatPrice(item.rentPrice)}/${_formatRentUnit(item.rentPriceUnit)}',
                         style: GoogleFonts.poppins(
                           color: AppColor.primaryColor,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.star_rounded,
-                            color: Color(0xffFBBF24),
-                            size: 18,
-                          ),
-                          const SizedBox(width: 3),
-                          Text(
-                            item.averageRating ?? '4.5',
-                            style: GoogleFonts.poppins(
-                              color: AppColor.textColor,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                      if (item.purpose != 'sale')
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.star_rounded,
+                              color: Color(0xffFBBF24),
+                              size: 18,
                             ),
-                          ),
-                          Text(
-                            ' (${item.reviewsCount ?? 0})',
-                            style: GoogleFonts.poppins(
-                              color: Colors.grey[500],
-                              fontSize: 11,
+                            const SizedBox(width: 3),
+                            Text(
+                              item.averageRating ?? '4.5',
+                              style: GoogleFonts.poppins(
+                                color: AppColor.textColor,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
+                            Text(
+                              ' (${item.reviewsCount ?? 0})',
+                              style: GoogleFonts.poppins(
+                                color: Colors.grey[500],
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -533,7 +571,13 @@ class TenantSeeAllScreen extends StatelessWidget {
                     spacing: 8,
                     runSpacing: 6,
                     children: [
-                      if (item.roomDetails != null &&
+                      if (item.purpose == 'sale' && item.bedrooms != null)
+                        _featureChip(
+                          icon: Icons.bedroom_parent_outlined,
+                          label: '${item.bedrooms} Beds',
+                        ),
+                      if (item.purpose != 'sale' &&
+                          item.roomDetails != null &&
                           item.roomDetails!.isNotEmpty)
                         _featureChip(
                           icon: Icons.bedroom_parent_outlined,
@@ -544,7 +588,15 @@ class TenantSeeAllScreen extends StatelessWidget {
                           icon: Icons.bathtub_outlined,
                           label: '${item.bathrooms} Bath',
                         ),
-                      if (item.furnishingStatus != null &&
+                      if (item.purpose == 'sale' &&
+                          item.landUseType != null &&
+                          item.landUseType!.isNotEmpty)
+                        _featureChip(
+                          icon: Icons.landscape_outlined,
+                          label: item.landUseType!,
+                        ),
+                      if (item.purpose != 'sale' &&
+                          item.furnishingStatus != null &&
                           item.furnishingStatus!.isNotEmpty)
                         _featureChip(
                           icon: Icons.chair_outlined,
@@ -554,7 +606,7 @@ class TenantSeeAllScreen extends StatelessWidget {
                           item.propertyArea!.isNotEmpty)
                         _featureChip(
                           icon: Icons.straighten_outlined,
-                          label: '${_formatPrice(item.propertyArea)} Sqft',
+                          label: '${_formatPrice(item.propertyArea)} ${item.propertyUnit ?? 'sqft'}',
                         ),
                     ],
                   ),

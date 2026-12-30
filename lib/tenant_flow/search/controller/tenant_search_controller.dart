@@ -28,14 +28,17 @@ class TenantSearchController extends GetxController {
   ];
 
   final RxString selectedDestination = 'Nearby'.obs;
+  final RxString purpose = 'rent'.obs;
+
+  bool get isSaleMode => purpose.value == 'sale';
 
   @override
   void onInit() {
     super.onInit();
+    final args = Get.arguments as Map<String, dynamic>? ?? {};
+    purpose.value = args['purpose']?.toString() ?? 'rent';
     rangeStart.value = DateTime.now();
     rangeEnd.value = DateTime.now();
-    // rangeStart.value = DateTime(2026, 5, 26);
-    // rangeEnd.value = DateTime(2030, 4, 30);
   }
 
   String get dateRangeLabel {
@@ -194,7 +197,7 @@ class TenantSearchController extends GetxController {
       return;
     }
 
-    if (rangeStart.value == null) {
+    if (!isSaleMode && rangeStart.value == null) {
       Get.snackbar(
         'Dates',
         'Please select travel dates',
@@ -221,6 +224,7 @@ class TenantSearchController extends GetxController {
     Get.to(
           () => TenantMapStaysScreen(),
       arguments: {
+        'purpose': purpose.value,
         'destination': destination,
         'search': destination, // always send full search text
         'city': city,          // only when available

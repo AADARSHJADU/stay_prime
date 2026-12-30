@@ -5,7 +5,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import 'package:http/http.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/http.dart' as http_parser show MediaType;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,10 +19,8 @@ import 'package:stay_prime/landlord_flow/add_listing/screen/add_listing_property
 import 'package:stay_prime/landlord_flow/add_listing/screen/add_listing_submitted_screen.dart';
 import 'package:stay_prime/landlord_flow/listing/controller/listing_controller.dart';
 
-import '../../../tenant_flow/core/tenant_access_guard.dart';
-import '../../../tenant_flow/core/tenant_session_service.dart';
-import '../../../tenant_flow/subscription/screen/tenant_subscription_screen.dart';
 import '../../../utils/app_constant.dart';
+import '../../../utils/listing_utils.dart';
 import '../../dashboard/controller/dashboard_controller.dart';
 import '../../profile/controller/profile_controller.dart';
 
@@ -105,6 +102,21 @@ class AddListingReviewController extends GetxController {
   }
 
   String get rentDisplay => 'XAF ${details.rentController.text}/${details.rentPeriod.value}';
+  String get salePriceDisplay {
+    final val = double.tryParse(details.salePriceController.text.trim()) ?? 0;
+    return ListingUtils.formatPriceNumber(val, currency: details.currency.value);
+  }
+
+  String get sellerTypeDisplay =>
+      ListingUtils.formatSellerType(basic.sellerType.value);
+
+  int _parseBedroomsCount(String value) {
+    final v = value.toLowerCase().trim();
+    if (v == 'none' || v == '0') return 0;
+    if (v == 'studio') return 1;
+    final match = RegExp(r'\d+').firstMatch(v);
+    return int.tryParse(match?.group(0) ?? '') ?? 0;
+  }
   String get rooms => details.selectedBedroom.value;
   String get bathrooms => details.selectedBathroom.value;
 
@@ -125,29 +137,15 @@ class AddListingReviewController extends GetxController {
   final ProfileController profileController = Get.put(ProfileController());
   Future<void> submitListing() async {
     isSubmitting.value = true;
-    await Future.delayed(const Duration(milliseconds: 800));
-    
+    await Future.delayed(const Duration(milliseconds: 500));
+
+    // Listing creation is completely free for landlords (optional Boosts happen post-creation).
     if (isEditMode.value) {
-      // Update existing listing
       await updateListingApi();
     } else {
-      // Create new listing
-
-
-      await profileController.fetchProfile();
-
-      debugPrint("landlord subscription");
-      debugPrint(profileController.isSubscription.value.toString());
-      if(profileController.isSubscription.value) {
-        await landlordOnboardingApi();
-      }else{
-        Get.to(() => TenantSubscriptionScreen(),arguments: {
-            'whichCall':'landlord'});
-      }
-      // TenantSessionService.to.activateSubscription("0");
-      //
+      await landlordOnboardingApi();
     }
-    
+
     isSubmitting.value = false;
   }
 
@@ -195,6 +193,8 @@ class AddListingReviewController extends GetxController {
       mimeType = 'image/webp';
     } else if (fileExtension == 'svg') {
       mimeType = 'image/svg+xml';
+    } else if (fileExtension == 'pdf') {
+      mimeType = 'application/pdf';
     }
 
     debugPrint("Field: $fieldName");
@@ -238,51 +238,101 @@ class AddListingReviewController extends GetxController {
       });
 
       /// Text Fields
-      request.fields["title"] = propertyTitle.toString();//string
-      request.fields["about"] =basic.aboutController.text.toString();//string
-      request.fields["stayType"] =getSelectedStayType=="Long Stay"?"long_stay":"short_stay";//string
+      request.fields["purpose"] = basic.purpose.value;
+      request.fields["title"] = propertyTitle.toString();
+      request.fields["about"] = basic.aboutController.text.toString();
+      request.fields["propertyTypeId"] =
+          basic.selectedPropertyTypeId.value.toString();
+      request.fields["listingTypeId"] =
+          basic.selectedListingTypeId.value.toString();
+      request.fields["address1"] =
+          location.addressLine1Controller.text.toString();
+      request.fields["address2"] = location.addressLine2Controller.text;
 
-      request.fields["propertyTypeId"] =basic.selectedPropertyTypeId.value.toString();//integer
+      final lat = location.mapPosition.value.latitude;
+      final lng = location.mapPosition.value.longitude;
+      if (lat != 0.0 && lng != 0.0) {
+        request.fields["latitude1"] = lat.toString();
+        request.fields["longitude1"] = lng.toString();
+      }
+      request.fields["city"] = location.cityController.text.toString();
+      request.fields["state"] = location.selectedState.value.toString();
+      request.fields["pincode"] = location.pincodeController.text.toString();
+      request.fields["country"] = location.selectedCountry.value.toString();
+      request.fields["propertyArea"] = details.areaController.text.trim();
+      request.fields["propertyUnit"] = details.areaUnit.value;
 
-      request.fields["listingTypeId"] =basic.selectedListingTypeId.value.toString();//integer
+      if (basic.isSale) {
+        request.fields["sellerType"] = basic.sellerType.value;
+        request.fields["salePrice"] = details.salePriceController.text.trim();
+        request.fields["currency"] = details.currency.value;
+        request.fields["bedrooms"] =
+            _parseBedroomsCount(details.selectedBedroom.value).toString();
+        request.fields["bathrooms"] =
+            (int.tryParse(details.selectedBathroom.value) ?? 0).toString();
+        if (details.landUseType.value.isNotEmpty) {
+          request.fields["landUseType"] = details.landUseType.value;
+        }
+        if (details.roadAccess.value.isNotEmpty) {
+          request.fields["roadAccess"] = details.roadAccess.value;
+        }
+        if (details.selectedUtilities.isNotEmpty) {
+          request.fields["utilities"] =
+              jsonEncode(details.selectedUtilities.toList());
+        }
+        if (details.titleSurveyController.text.trim().isNotEmpty) {
+          request.fields["titleSurveyInfo"] =
+              details.titleSurveyController.text.trim();
+        }
+        if (details.videoUrlController.text.trim().isNotEmpty) {
+          request.fields["videoUrl"] = details.videoUrlController.text.trim();
+        }
+      } else {
+        request.fields["stayType"] =
+            getSelectedStayType == "Long Stay" ? "long_stay" : "short_stay";
+        request.fields["roomDetails"] =
+            details.selectedBedroom.value.toString();
+        request.fields["bathrooms"] =
+            details.selectedBathroom.value.toString();
+        request.fields["furnishingStatus"] =
+            furnishingLabel.toLowerCase().toString();
+        request.fields["rentPrice"] = details.rentController.text;
+        request.fields["rentPriceUnit"] =
+            details.rentPeriod.value.toString().toLowerCase();
+        request.fields["securityDeposit"] = details.depositController.text;
+        request.fields["availableFrom"] =
+            details.availableFrom.value.toString();
+      }
 
-      request.fields["address1"] =location.addressLine1Controller.text.toString();//string
-
-      request.fields["address2"] = location.addressLine2Controller.text;//string
-
-      request.fields["latitude1"] = location.mapPosition.value.latitude.toString();//number($float)
-
-      request.fields["longitude1"] =location.mapPosition.value.longitude.toString();//number($float)
-      request.fields["latitude2"] ="";//number($float)
-      request.fields["longitude2"] ="";//number($float)
-      request.fields["city"] =location.cityController.text.toString();//string
-      request.fields["state"] =location.selectedState.value.toString();//string
-      request.fields["pincode"] =location.pincodeController.text.toString();//string
-      request.fields["country"] =location.selectedCountry.value.toString();//string
-      request.fields["roomDetails"] =details.selectedBedroom.value.toString();//integer
-      request.fields["bathrooms"] =details.selectedBathroom.value.toString();//integer
-      request.fields["furnishingStatus"] =furnishingLabel.toLowerCase().toString();//string
-      request.fields["propertyArea"] =details.areaController.text;//number($float)
-      request.fields["propertyUnit"] =details.areaUnit.value;//string
-      request.fields["rentPrice"] =details.rentController.text;//number($float)
-      request.fields["rentPriceUnit"] =details.rentPeriod.value.toString().toLowerCase();//string
-      request.fields["securityDeposit"] =details.depositController.text;//number($float)
-      request.fields["availableFrom"] =details.availableFrom.value.toString();//string date
       final selectedAmenityIds = details.amenities
-          .where((a) => a.selected)
+          .where((a) => a.selected && int.tryParse(a.id) != null)
           .map((a) => int.parse(a.id))
           .toList();
+      request.fields["amenityIds"] = selectedAmenityIds.join(',');
 
-      // request.fields["amenityIds"] = selectedAmenityIds.join(",");
-      // request.fields["amenityIds"] =details.amenities.toString();//array<integer>
-      request.fields["amenityIds"] =  selectedAmenityIds.join(',');
-      // request.fields["amenityIds"] = jsonEncode(selectedAmenityIds);
-      /// Profile Image
+      /// Images
       for (String path in photos.allPhotoPaths) {
+        if (path.startsWith('http://') ||
+            path.startsWith('https://') ||
+            path.startsWith('/uploads/')) {
+          continue;
+        }
         request.files.add(
           await createImageMultipartFile(
             "images",
             path,
+          ),
+        );
+      }
+
+      /// Optional Private Authority Document (Sale)
+      if (basic.isSale &&
+          photos.authorityDocumentPath.value != null &&
+          photos.authorityDocumentPath.value!.isNotEmpty) {
+        request.files.add(
+          await createImageMultipartFile(
+            "authority_document",
+            photos.authorityDocumentPath.value!,
           ),
         );
       }
@@ -411,42 +461,84 @@ class AddListingReviewController extends GetxController {
       });
 
       /// Text Fields - same as POST
+      request.fields["purpose"] = basic.purpose.value;
       request.fields["title"] = propertyTitle.toString();
       request.fields["about"] = basic.aboutController.text.toString();
-      request.fields["stayType"] =getSelectedStayType=="Long Stay"?"long_stay":"short_stay";
-      request.fields["propertyTypeId"] = basic.selectedPropertyTypeId.value.toString();
-      request.fields["listingTypeId"] = basic.selectedListingTypeId.value.toString();
-      request.fields["address1"] = location.addressLine1Controller.text.toString();
+      request.fields["propertyTypeId"] =
+          basic.selectedPropertyTypeId.value.toString();
+      request.fields["listingTypeId"] =
+          basic.selectedListingTypeId.value.toString();
+      request.fields["address1"] =
+          location.addressLine1Controller.text.toString();
       request.fields["address2"] = location.addressLine2Controller.text;
-      request.fields["latitude1"] = location.mapPosition.value.latitude.toString();
-      request.fields["longitude1"] = location.mapPosition.value.longitude.toString();
-      request.fields["latitude2"] = "";
-      request.fields["longitude2"] = "";
+
+      final lat = location.mapPosition.value.latitude;
+      final lng = location.mapPosition.value.longitude;
+      if (lat != 0.0 && lng != 0.0) {
+        request.fields["latitude1"] = lat.toString();
+        request.fields["longitude1"] = lng.toString();
+      }
       request.fields["city"] = location.cityController.text.toString();
       request.fields["state"] = location.selectedState.value.toString();
       request.fields["pincode"] = location.pincodeController.text.toString();
       request.fields["country"] = location.selectedCountry.value.toString();
-      request.fields["roomDetails"] = '0';
-      request.fields["bathrooms"] =int.tryParse(details.selectedBathroom.value.toString()).toString();
-      request.fields["furnishingStatus"] = furnishingLabel.toLowerCase().toString();
-      request.fields["propertyArea"] = details.areaController.text;
+      request.fields["propertyArea"] = details.areaController.text.trim();
       request.fields["propertyUnit"] = details.areaUnit.value;
-      request.fields["rentPrice"] = details.rentController.text;
-      request.fields["rentPriceUnit"] = details.rentPeriod.value.toString().toLowerCase();
-      request.fields["securityDeposit"] = details.depositController.text;
-      request.fields["availableFrom"] = details.availableFrom.value.toString();
-      
+
+      if (basic.isSale) {
+        request.fields["sellerType"] = basic.sellerType.value;
+        request.fields["salePrice"] = details.salePriceController.text.trim();
+        request.fields["currency"] = details.currency.value;
+        request.fields["bedrooms"] =
+            _parseBedroomsCount(details.selectedBedroom.value).toString();
+        request.fields["bathrooms"] =
+            (int.tryParse(details.selectedBathroom.value) ?? 0).toString();
+        if (details.landUseType.value.isNotEmpty) {
+          request.fields["landUseType"] = details.landUseType.value;
+        }
+        if (details.roadAccess.value.isNotEmpty) {
+          request.fields["roadAccess"] = details.roadAccess.value;
+        }
+        request.fields["utilities"] =
+            jsonEncode(details.selectedUtilities.toList());
+        if (details.titleSurveyController.text.trim().isNotEmpty) {
+          request.fields["titleSurveyInfo"] =
+              details.titleSurveyController.text.trim();
+        }
+        if (details.videoUrlController.text.trim().isNotEmpty) {
+          request.fields["videoUrl"] = details.videoUrlController.text.trim();
+        }
+      } else {
+        request.fields["stayType"] =
+            getSelectedStayType == "Long Stay" ? "long_stay" : "short_stay";
+        request.fields["roomDetails"] =
+            details.selectedBedroom.value.toString();
+        request.fields["bathrooms"] =
+            (int.tryParse(details.selectedBathroom.value.toString()) ?? 1)
+                .toString();
+        request.fields["furnishingStatus"] =
+            furnishingLabel.toLowerCase().toString();
+        request.fields["rentPrice"] = details.rentController.text;
+        request.fields["rentPriceUnit"] =
+            details.rentPeriod.value.toString().toLowerCase();
+        request.fields["securityDeposit"] = details.depositController.text;
+        request.fields["availableFrom"] =
+            details.availableFrom.value.toString();
+      }
+
       final selectedAmenityIds = details.amenities
-          .where((a) => a.selected)
+          .where((a) => a.selected && int.tryParse(a.id) != null)
           .map((a) => int.parse(a.id))
           .toList();
       request.fields["amenityIds"] = selectedAmenityIds.join(',');
 
+      if (photos.retainedImageIds.isNotEmpty) {
+        request.fields["retainedImageIds"] = jsonEncode(photos.retainedImageIds);
+      }
+
       /// Images - only add new ones if user selected
       if (photos.allPhotoPaths.isNotEmpty) {
         for (String path in photos.allPhotoPaths) {
-
-          // Skip already uploaded server images
           if (path.startsWith('/uploads/') ||
               path.startsWith('http://') ||
               path.startsWith('https://')) {
@@ -455,11 +547,21 @@ class AddListingReviewController extends GetxController {
           }
 
           debugPrint('Uploading new image: $path');
-
           request.files.add(
             await createImageMultipartFile("images", path),
           );
         }
+      }
+
+      if (basic.isSale &&
+          photos.authorityDocumentPath.value != null &&
+          photos.authorityDocumentPath.value!.isNotEmpty) {
+        request.files.add(
+          await createImageMultipartFile(
+            "authority_document",
+            photos.authorityDocumentPath.value!,
+          ),
+        );
       }
       // if (photos.allPhotoPaths.isNotEmpty) {
       //   for (String path in photos.allPhotoPaths) {

@@ -11,6 +11,7 @@ import 'package:stay_prime/tenant_flow/filter/screen/tenant_filter_screen.dart';
 import 'package:stay_prime/tenant_flow/core/tenant_access_guard.dart';
 import 'package:stay_prime/utils/images.dart';
 
+import 'package:stay_prime/utils/listing_utils.dart';
 import '../../../utils/app_constant.dart';
 import '../../dashboard/model/tenant_listing_model.dart';
 import '../../saved_booking/controller/save_booking_list_controller.dart';
@@ -59,12 +60,18 @@ class TenantMapController extends GetxController {
   String _searchKeyword = '';
   String _city = '';
   String _state = '';
+  final RxString purpose = 'rent'.obs;
+  final RxBool showMapView = true.obs;
+  int? _propertyTypeId;
+  int? _listingTypeId;
 
+  bool get isSaleMode => purpose.value == 'sale';
 
   @override
   void onInit() {
     super.onInit();
     final args = Get.arguments as Map<String, dynamic>? ?? {};
+    purpose.value = args['purpose']?.toString() ?? 'rent';
     destination.value = args['destination'] as String? ?? '';
     dateRange.value = args['dateRange'] as String? ?? '';
 
@@ -72,39 +79,33 @@ class TenantMapController extends GetxController {
     _searchKeyword = args['search'] as String? ?? '';
     _city = args['city'] as String? ?? '';
     _state = args['state'] as String? ?? '';
+    _propertyTypeId = args['propertyTypeId'] as int?;
+    _listingTypeId = args['listingTypeId'] as int?;
 
-    searchController.text = 'Stays';
+    searchController.text = isSaleMode ? 'Properties for Sale' : 'Stays';
     fetchSearchListings();
   }
 
   Future<void> fetchSearchListings() async {
     isLoading.value = true;
     try {
-      final dest = destination.value;
+      final queryParams = <String, String>{
+        'limit': '20',
+        if (isSaleMode) 'purpose': 'sale',
+      };
 
-      final queryParams = <String, String>{'limit': '20'};
-
-      // if (dest.isNotEmpty) {
-      //   queryParams['search'] = dest;
-      //
-      //   // Try to split "City, State" format
-      //   final parts = dest.split(',');
-      //   if (parts.length >= 2) {
-      //     queryParams['city'] = parts[0].trim();
-      //     queryParams['state'] = parts[1].trim();
-      //   } else {
-      //     queryParams['city'] = dest;
-      //   }
-      // }
       if (_searchKeyword.isNotEmpty) queryParams['search'] = _searchKeyword;
       if (_city.isNotEmpty) queryParams['city'] = _city;
       if (_state.isNotEmpty) queryParams['state'] = _state;
+      if (_propertyTypeId != null) {
+        queryParams['propertyTypeId'] = _propertyTypeId.toString();
+      }
+      if (_listingTypeId != null) {
+        queryParams['listingTypeId'] = _listingTypeId.toString();
+      }
       final uri = Uri.parse(AppConstant.baseUrl + AppConstant.tenantListings)
           .replace(queryParameters: queryParams);
 
-      debugPrint('search=$_searchKeyword');
-      debugPrint('city=$_city');
-      debugPrint('state=$_state');
       debugPrint('Map fetchListings URL: $uri');
 
       final response = await http.get(
@@ -121,29 +122,7 @@ class TenantMapController extends GetxController {
 
         availableStays.assignAll(items);
         stayCount.value = items.length;
-
-        // Build map markers from items that have coordinates
-        final markers = <MapPriceMarker>[];
-        for (final item in items) {
-          final lat = double.tryParse(item.latitude1 ?? '');
-          final lng = double.tryParse(item.longitude1 ?? '');
-
-          debugPrint('lat: $lat');
-          debugPrint('lng: $lng');
-          if (lat != null && lng != null) {
-            markers.add(MapPriceMarker(
-              id: item.id.toString(),
-              position: LatLng(lat, lng),
-              price: 'XAF ${formatPrice(item.rentPrice) ?? '0'}',
-            ));
-          }
-        }
-        priceMarkers.assignAll(markers);
-
-        // Center map on first item with coordinates
-        if (markers.isNotEmpty) {
-          mapCenter.value = markers.first.position;
-        }
+        _rebuildMarkers(items);
       } else {
         debugPrint('Map search error: ${response.body}');
       }
@@ -151,6 +130,30 @@ class TenantMapController extends GetxController {
       debugPrint('Map fetchListings error: $e');
     } finally {
       isLoading.value = false;
+    }
+  }
+
+  void _rebuildMarkers(List<Items> items) {
+    final markers = <MapPriceMarker>[];
+    for (final item in items) {
+      final lat = double.tryParse(item.latitude1 ?? '');
+      final lng = double.tryParse(item.longitude1 ?? '');
+
+      if (lat != null && lng != null) {
+        final isSale = item.purpose == 'sale' || isSaleMode;
+        final label = isSale
+            ? '${item.currency ?? 'XAF'} ${ListingUtils.formatPriceNumber(item.salePrice)}'
+            : 'XAF ${formatPrice(item.rentPrice) ?? '0'}';
+        markers.add(MapPriceMarker(
+          id: item.id.toString(),
+          position: LatLng(lat, lng),
+          price: label,
+        ));
+      }
+    }
+    priceMarkers.assignAll(markers);
+    if (markers.isNotEmpty) {
+      mapCenter.value = markers.first.position;
     }
   }
 
@@ -318,8 +321,62 @@ class TenantMapController extends GetxController {
   }
 
   void onFilter() {
-    Get.to(() => TenantFilterScreen(), arguments: {'source': 'map'});
-    // Get.to(() => TenantFilterScreen());
+    Get.to(
+      () => TenantFilterScreen(),
+      arguments: {'source': 'map', 'purpose': purpose.value},
+    );
+  }
+
+  Future<void> applySaleFiltersAndFetch({
+    String? search,
+    String? country,
+    String? city,
+    int? propertyTypeId,
+    int? listingTypeId,
+    double? minPrice,
+    double? maxPrice,
+    double? minArea,
+    double? maxArea,
+    String? bedrooms,
+    int? bathrooms,
+    String? landUseType,
+    String? sort,
+  }) async {
+    try {
+      isLoading.value = true;
+      final queryParams = <String, String>{
+        'purpose': 'sale',
+        'limit': '20',
+      };
+      if (search != null && search.isNotEmpty) queryParams['search'] = search;
+      if (country != null && country.isNotEmpty) queryParams['country'] = country;
+      if (city != null && city.isNotEmpty) queryParams['city'] = city;
+      if (propertyTypeId != null) queryParams['propertyTypeId'] = propertyTypeId.toString();
+      if (listingTypeId != null) queryParams['listingTypeId'] = listingTypeId.toString();
+      if (minPrice != null) queryParams['minPrice'] = minPrice.toString();
+      if (maxPrice != null) queryParams['maxPrice'] = maxPrice.toString();
+      if (minArea != null) queryParams['minArea'] = minArea.toString();
+      if (maxArea != null) queryParams['maxArea'] = maxArea.toString();
+      if (bedrooms != null && bedrooms.isNotEmpty) queryParams['bedrooms'] = bedrooms;
+      if (bathrooms != null) queryParams['bathrooms'] = bathrooms.toString();
+      if (landUseType != null && landUseType.isNotEmpty) queryParams['landUseType'] = landUseType;
+      if (sort != null && sort.isNotEmpty) queryParams['sort'] = sort;
+
+      final uri = Uri.parse('${AppConstant.baseUrl}${AppConstant.tenantListings}')
+          .replace(queryParameters: queryParams);
+      final response = await http.get(uri, headers: {"Accept": "application/json"});
+      if (response.statusCode == 200) {
+        final model = TenantListingModel.fromJson(jsonDecode(response.body));
+        final allItems = model.data?.items ?? [];
+        availableStays.assignAll(allItems);
+        stayCount.value = allItems.length;
+        _rebuildMarkers(allItems);
+      }
+    } catch (e) {
+      debugPrint('Error applySaleFiltersAndFetch: $e');
+    } finally {
+      isLoading.value = false;
+    }
   }
 
   Future<void> applyFiltersAndFetch({

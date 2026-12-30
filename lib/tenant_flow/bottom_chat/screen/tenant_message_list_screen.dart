@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:stay_prime/tenant_flow/bottom_chat/controller/tenant_message_list_controller.dart';
 import 'package:stay_prime/utils/app_color.dart';
 import 'package:stay_prime/utils/images.dart';
+import 'package:stay_prime/utils/listing_utils.dart';
 
 class TenantMessageListScreen extends StatelessWidget {
   TenantMessageListScreen({super.key});
@@ -336,15 +337,42 @@ class TenantMessageListScreen extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          item.name,
-                          style: GoogleFonts.poppins(
-                            fontSize: 13,
-                            fontWeight: item.isUnread
-                                ? FontWeight.w600
-                                : FontWeight.w500,
-                            color: AppColor.blackColor,
-                          ),
+                        child: Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                item.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 13,
+                                  fontWeight: item.isUnread
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                  color: AppColor.blackColor,
+                                ),
+                              ),
+                            ),
+                            if (item.purpose == 'sale') ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppColor.primaryColor.withOpacity(0.1),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  'FOR SALE',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColor.primaryColor,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                       Text(
@@ -364,6 +392,22 @@ class TenantMessageListScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                  if (item.purpose == 'sale' &&
+                      item.propertyTitle.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      item.salePrice != null && item.salePrice! > 0
+                          ? '${item.propertyTitle} • ${ListingUtils.formatPriceNumber(item.salePrice!, currency: item.currency)}'
+                          : item.propertyTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: AppColor.primaryColor,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 4),
                   Row(
                     children: [

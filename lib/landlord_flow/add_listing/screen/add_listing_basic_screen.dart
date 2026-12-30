@@ -37,6 +37,22 @@ class AddListingBasicScreen extends StatelessWidget {
                     "Let's start with some basic details about your property.",
                     style: addListingSubheadingStyle(),
                   ),
+                  const SizedBox(height: 20),
+                  Text('Listing Purpose', style: addListingSectionTitleStyle()),
+                  const SizedBox(height: 12),
+                  Obx(() => _purposeRow(controller)),
+                  Obx(() {
+                    if (!controller.isSale) return const SizedBox.shrink();
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 20),
+                        Text('Your Role', style: addListingSectionTitleStyle()),
+                        const SizedBox(height: 12),
+                        _sellerTypeRow(controller),
+                      ],
+                    );
+                  }),
                   const SizedBox(height: 24),
                   Text('Property Type', style: addListingSectionTitleStyle()),
                   const SizedBox(height: 12),
@@ -45,14 +61,21 @@ class AddListingBasicScreen extends StatelessWidget {
                   Text('Listing Type', style: addListingSectionTitleStyle()),
                   const SizedBox(height: 12),
                   Obx(() => _listingTypeRow(controller)),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Stay Type',
-                    style: addListingSectionTitleStyle(),
-                  ),
-                  const SizedBox(height: 12),
-
-                _stayTypeRow(controller),
+                  Obx(() {
+                    if (controller.isSale) return const SizedBox.shrink();
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 24),
+                        Text(
+                          'Stay Type',
+                          style: addListingSectionTitleStyle(),
+                        ),
+                        const SizedBox(height: 12),
+                        _stayTypeRow(controller),
+                      ],
+                    );
+                  }),
                   // _listingTypeRow(controller),
                   // Text('Listing Type', style: addListingSectionTitleStyle()),
                   // const SizedBox(height: 12),
@@ -68,7 +91,9 @@ class AddListingBasicScreen extends StatelessWidget {
                         fontWeight: FontWeight.w500,
                       ),
                       decoration: addListingInputDecoration(
-                        hint: 'Enter your full name',
+                        hint: controller.isSale
+                            ? 'e.g. Modern 3-Bedroom Villa with Garden'
+                            : 'Enter property title',
                       ),
                     ),
                   ),
@@ -163,6 +188,110 @@ class AddListingBasicScreen extends StatelessWidget {
   //     ],
   //   );
   // }
+  Widget _purposeRow(AddListingBasicController c) {
+    final options = [
+      ('rent', 'For Rent', Icons.vpn_key_outlined),
+      ('sale', 'For Sale', Icons.sell_outlined),
+    ];
+    return Row(
+      children: options.map((opt) {
+        final selected = c.purpose.value == opt.$1;
+        return Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(right: opt.$1 == 'rent' ? 10 : 0),
+            child: GestureDetector(
+              onTap: () => c.selectPurpose(opt.$1),
+              child: Container(
+                height: 52,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? AppColor.primaryColor.withOpacity(0.06)
+                      : AppColor.whiteColor,
+                  borderRadius: BorderRadius.circular(5),
+                  border: Border.all(
+                    color: selected ? AppColor.primaryColor : AppColor.whiteColor,
+                    width: 1.2,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black54.withOpacity(0.15),
+                      blurRadius: 3,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      opt.$3,
+                      size: 18,
+                      color: selected ? AppColor.primaryColor : AppColor.blackColor,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      opt.$2,
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: selected
+                            ? AppColor.primaryColor
+                            : AppColor.blackColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _sellerTypeRow(AddListingBasicController c) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: AddListingBasicController.sellerTypeOptions.map((item) {
+        final val = item['value']!;
+        final label = item['label']!;
+        final selected = c.sellerType.value == val;
+        return GestureDetector(
+          onTap: () => c.selectSellerType(val),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            decoration: BoxDecoration(
+              color: selected
+                  ? AppColor.primaryColor.withOpacity(0.08)
+                  : AppColor.whiteColor,
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(
+                color: selected ? AppColor.primaryColor : AppColor.whiteColor,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black54.withOpacity(0.15),
+                  blurRadius: 3,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Text(
+              label,
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: selected ? AppColor.primaryColor : AppColor.blackColor,
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
   Widget _propertyTypeRow(AddListingBasicController c) {
     return Wrap(
       spacing: 8,
@@ -388,7 +517,7 @@ class AddListingBasicScreen extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           Container(
-            height: 60,
+            height: 65,
             width: 80,
             // padding: const EdgeInsets.all(8),
             // padding: EdgeInsets.symmetric(horizontal: 5,vertical: 5),

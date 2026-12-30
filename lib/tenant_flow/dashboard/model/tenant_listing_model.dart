@@ -1,3 +1,7 @@
+import 'package:stay_prime/utils/listing_utils.dart';
+
+// import 'package:stay_prime/utils/listing_utils.dart';
+
 // class TenantListingModel {
 //   bool? success;
 //   String? message;
@@ -351,6 +355,7 @@
 //     return data;
 //   }
 // }
+
 class TenantListingModel {
   bool? success;
   String? message;
@@ -449,9 +454,26 @@ class Items {
   bool? isArchived;
   bool? isFeatured;
   bool? isTrending;
+  String? purpose;
+  String? salePrice;
+  String? currency;
+  String? saleStatus;
+  String? sellerType;
+  int? bedrooms;
+  String? landUseType;
+  String? roadAccess;
+  List<String>? utilities;
+  String? titleSurveyInfo;
+  String? videoUrl;
+  bool? isBoosted;
+  bool? isActivelyBoosted;
+  String? boostStartedAt;
+  String? boostExpiresAt;
+  int? boostPlanId;
+  BoostPlanInfo? boostPlan;
   String? createdAt;
   String? updatedAt;
-  Null? deletedAt;
+  String? deletedAt;
   List<Images>? images;
   ListingType? listingType;
   ListingType? propertyType;
@@ -500,6 +522,23 @@ class Items {
         this.isArchived,
         this.isFeatured,
         this.isTrending,
+        this.purpose,
+        this.salePrice,
+        this.currency,
+        this.saleStatus,
+        this.sellerType,
+        this.bedrooms,
+        this.landUseType,
+        this.roadAccess,
+        this.utilities,
+        this.titleSurveyInfo,
+        this.videoUrl,
+        this.isBoosted,
+        this.isActivelyBoosted,
+        this.boostStartedAt,
+        this.boostExpiresAt,
+        this.boostPlanId,
+        this.boostPlan,
         this.createdAt,
         this.updatedAt,
         this.deletedAt,
@@ -554,9 +593,26 @@ class Items {
     isArchived = json['isArchived'];
     isFeatured = json['isFeatured'];
     isTrending = json['isTrending'];
+    purpose = json['purpose']?.toString();
+    salePrice = json['salePrice']?.toString();
+    currency = json['currency']?.toString();
+    saleStatus = json['saleStatus']?.toString();
+    sellerType = json['sellerType']?.toString();
+    bedrooms = int.tryParse(json['bedrooms']?.toString() ?? '');
+    landUseType = json['landUseType']?.toString();
+    roadAccess = json['roadAccess']?.toString();
+    utilities = ListingUtils.parseStringList(json['utilities']);
+    titleSurveyInfo = json['titleSurveyInfo']?.toString();
+    videoUrl = json['videoUrl']?.toString();
+    isBoosted = json['isBoosted'];
+    isActivelyBoosted = json['isActivelyBoosted'];
+    boostStartedAt = json['boostStartedAt']?.toString();
+    boostExpiresAt = json['boostExpiresAt']?.toString();
+    boostPlanId = int.tryParse(json['boostPlanId']?.toString() ?? '');
+    boostPlan = json['boostPlan'] != null ? BoostPlanInfo.fromJson(json['boostPlan']) : null;
     createdAt = json['createdAt'];
     updatedAt = json['updatedAt'];
-    deletedAt = json['deletedAt'];
+    deletedAt = json['deletedAt']?.toString();
     if (json['images'] != null) {
       images = <Images>[];
       json['images'].forEach((v) {
@@ -618,6 +674,25 @@ class Items {
     data['isArchived'] = this.isArchived;
     data['isFeatured'] = this.isFeatured;
     data['isTrending'] = this.isTrending;
+    data['purpose'] = this.purpose;
+    data['salePrice'] = this.salePrice;
+    data['currency'] = this.currency;
+    data['saleStatus'] = this.saleStatus;
+    data['sellerType'] = this.sellerType;
+    data['bedrooms'] = this.bedrooms;
+    data['landUseType'] = this.landUseType;
+    data['roadAccess'] = this.roadAccess;
+    data['utilities'] = this.utilities;
+    data['titleSurveyInfo'] = this.titleSurveyInfo;
+    data['videoUrl'] = this.videoUrl;
+    data['isBoosted'] = this.isBoosted;
+    data['isActivelyBoosted'] = this.isActivelyBoosted;
+    data['boostStartedAt'] = this.boostStartedAt;
+    data['boostExpiresAt'] = this.boostExpiresAt;
+    data['boostPlanId'] = this.boostPlanId;
+    if (this.boostPlan != null) {
+      data['boostPlan'] = this.boostPlan!.toJson();
+    }
     data['createdAt'] = this.createdAt;
     data['updatedAt'] = this.updatedAt;
     data['deletedAt'] = this.deletedAt;

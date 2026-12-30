@@ -331,6 +331,11 @@ class MessageController extends GetxController {
             final propertyImageUrl =
             imgRaw.isNotEmpty ? AppConstant.imageUrl + imgRaw : '';
 
+            final locationParts = [
+              item.listing?.city ?? '',
+              item.listing?.state ?? '',
+              item.listing?.country ?? '',
+            ].where((e) => e.trim().isNotEmpty).toList();
             return TenantChatListItem(
               id: item.id?.toString() ?? '',
               enquiryId: item.id?.toString() ?? '',
@@ -340,13 +345,20 @@ class MessageController extends GetxController {
               avatarUrl: avatarUrl,
               propertyTitle: item.listing?.title ?? '',
               propertyImageUrl: propertyImageUrl,
-              address: '',
+              address: locationParts.join(', '),
               listingId: item.listing?.id?.toString() ?? '',
               filter: filter,
               isUnread: isUnread,
               unreadCount: item.unreadCount ?? 0,
               isOnline: false,
               interlocutorId: item.interlocutor?.id ?? 0,
+              purpose: item.listing?.purpose ?? 'rent',
+              salePrice: item.listing?.salePrice,
+              currency: item.listing?.currency ?? 'USD',
+              city: item.listing?.city ?? '',
+              state: item.listing?.state ?? '',
+              country: item.listing?.country ?? '',
+              listingCode: item.listing?.listingCode ?? '',
             );
           }).toList();
 

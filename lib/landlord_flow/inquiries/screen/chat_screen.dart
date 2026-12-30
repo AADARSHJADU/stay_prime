@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:stay_prime/common/widgets/secure_chat_attachment.dart';
 import 'package:stay_prime/utils/app_color.dart';
 import 'package:stay_prime/utils/app_constant.dart';
 import 'package:stay_prime/utils/images.dart';
+import 'package:stay_prime/utils/listing_utils.dart';
 import '../../../tenant_flow/inquiry_chat/model/get_all_message_chat_model.dart';
 import '../controller/chat_controller.dart';
 
@@ -165,6 +167,7 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
       body: Column(
         children: [
+          if (controller.purpose == 'sale') _salePropertyBanner(controller),
           // Expanded(
           //   child: Obx(
           //     () => ListView(
@@ -227,6 +230,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     ...controller.getAllMessages.map(
                           (item) => _MessageBubble(
                             receiverImg: controller.image.toString(),
+                        enquiryId: controller.enquiryId,
                         message: item,
                         isMe: item.senderId == controller.myUserId.value,
                             timeLabel: controller.formatTime(item.createdAt),
@@ -244,8 +248,149 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
+  Widget _salePropertyBanner(ChatController c) {
+    final locParts = [c.city, c.state, c.country]
+        .where((e) => e.trim().isNotEmpty)
+        .toList();
+    final location = c.address.isNotEmpty ? c.address : locParts.join(', ');
+    final priceText = c.salePrice != null && c.salePrice! > 0
+        ? ListingUtils.formatPriceNumber(c.salePrice!, currency: c.currency)
+        : '';
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: AppColor.whiteColor,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColor.primaryColor.withOpacity(0.18)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          if (c.imageAsset.isNotEmpty)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: c.imageAsset.startsWith('http')
+                  ? Image.network(
+                      c.imageAsset,
+                      width: 68,
+                      height: 54,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        width: 68,
+                        height: 54,
+                        color: AppColor.greyColor,
+                        child: Icon(Icons.home_work_outlined,
+                            color: AppColor.whiteColor),
+                      ),
+                    )
+                  : Container(
+                      width: 68,
+                      height: 54,
+                      color: AppColor.primaryColor.withOpacity(0.1),
+                      child: Icon(Icons.home_work_outlined,
+                          color: AppColor.primaryColor),
+                    ),
+            ),
+          if (c.imageAsset.isNotEmpty) const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: AppColor.primaryColor.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        'FOR SALE',
+                        style: GoogleFonts.poppins(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w600,
+                          color: AppColor.primaryColor,
+                        ),
+                      ),
+                    ),
+                    if (priceText.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        priceText,
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppColor.primaryColor,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  c.propertyTitle.isNotEmpty
+                      ? c.propertyTitle
+                      : 'Property Enquiry',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColor.textColor,
+                  ),
+                ),
+                if (location.isNotEmpty)
+                  Text(
+                    location,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 10,
+                      color: const Color(0xff6B7280),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildInputBar(ChatController c) {
-    return SafeArea(
+    return Obx(() {
+      if (c.isEnquiryClosed) {
+        return SafeArea(
+          top: false,
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              color: const Color(0xffF3F4F6),
+              border: Border(top: BorderSide(color: Colors.grey.shade300)),
+            ),
+            child: Text(
+              'This enquiry has been marked as ${c.enquiryStatus.value}. Messaging is closed.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: const Color(0xff6B7280),
+              ),
+            ),
+          ),
+        );
+      }
+      return SafeArea(
       top: false,
       child: Container(
         padding: const EdgeInsets.fromLTRB(15, 8, 15, 15),
@@ -340,6 +485,7 @@ class _ChatScreenState extends State<ChatScreen> {
         ),
       ),
     );
+    });
   }
 
 
@@ -366,6 +512,14 @@ class _ChatScreenState extends State<ChatScreen> {
               onTap: () async {
                 Navigator.pop(context);
                 await c.pickFromGallery();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.insert_drive_file_outlined),
+              title: const Text('Document (PDF / DOC / Image)'),
+              onTap: () async {
+                Navigator.pop(context);
+                await c.pickDocument();
               },
             ),
           ],
@@ -450,12 +604,14 @@ class _MessageBubble extends StatelessWidget {
     required this.isMe,
     required this.timeLabel,
     required this.receiverImg,
+    required this.enquiryId,
   });
 
   final Items message;   // ← Items model directly
   final bool isMe;
   final String timeLabel;
   final String receiverImg;
+  final String enquiryId;
 
   // Widget _attachmentWidget() {
   //   final path = message.attachment ?? '';
@@ -521,43 +677,13 @@ class _MessageBubble extends StatelessWidget {
     final path = _resolvedAttachmentPath;
     if (path == null || path.isEmpty) return const SizedBox();
 
-    // Agar full URL hai (http se start) → seedha network
-    // Agar already local device path hai (optimistic, pick karne ke turant baad) → file check
-    // Agar relative server path hai (jaise "/uploads/xyz.jpg") → baseUrl/imageUrl + path se network
-    final isFullUrl = path.startsWith('http');
-    final isLocalDeviceFile = !isFullUrl && File(path).existsSync();
-
-    if (isLocalDeviceFile) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: Image.file(File(path), width: 180, height: 180, fit: BoxFit.cover),
-      );
-    }
-
-    final networkUrl = isFullUrl ? path : (AppConstant.imageUrl + path);
-    // Note: pehle konsa constant use ho raha tha (imageUrl ya baseUrl) confirm kar lo — neeche explanation mein detail hai
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
-      child: Image.network(
-        networkUrl,
-        width: 180,
-        height: 180,
-        fit: BoxFit.cover,
-        loadingBuilder: (ctx, child, progress) => progress == null
-            ? child
-            : const SizedBox(
-          width: 180,
-          height: 180,
-          child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-        ),
-        errorBuilder: (ctx, error, stack) => Container(
-          width: 180,
-          height: 180,
-          color: Colors.grey.shade200,
-          child: const Icon(Icons.broken_image_outlined, color: Colors.grey),
-        ),
-      ),
+    return SecureChatAttachment(
+      enquiryId: enquiryId,
+      messageId: message.id?.toString() ?? '',
+      attachmentUrl: message.attachmentUrl,
+      attachmentType: message.attachmentType,
+      localPath: message.attachment,
+      isMe: isMe,
     );
   }
   @override

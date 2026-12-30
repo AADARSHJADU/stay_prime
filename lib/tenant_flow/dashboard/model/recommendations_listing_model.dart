@@ -1,3 +1,5 @@
+import 'package:stay_prime/utils/listing_utils.dart';
+
 class RecommendationListingModel {
   bool? success;
   String? message;
@@ -71,6 +73,14 @@ class RecommendationListingDataModel {
   bool? isArchived;
   bool? isFeatured;
   bool? isTrending;
+  String? purpose;
+  String? salePrice;
+  String? currency;
+  String? saleStatus;
+  int? bedrooms;
+  bool? isBoosted;
+  bool? isActivelyBoosted;
+  String? boostExpiresAt;
   String? createdAt;
   String? updatedAt;
   String? deletedAt;
@@ -176,6 +186,14 @@ class RecommendationListingDataModel {
     isArchived = json['isArchived'];
     isFeatured = json['isFeatured'];
     isTrending = json['isTrending'];
+    purpose = json['purpose']?.toString();
+    salePrice = json['salePrice']?.toString();
+    currency = json['currency']?.toString();
+    saleStatus = json['saleStatus']?.toString();
+    bedrooms = int.tryParse(json['bedrooms']?.toString() ?? '');
+    isBoosted = json['isBoosted'];
+    isActivelyBoosted = json['isActivelyBoosted'];
+    boostExpiresAt = json['boostExpiresAt']?.toString();
     createdAt = json['createdAt'];
     updatedAt = json['updatedAt'];
     deletedAt = json['deletedAt'];
@@ -239,6 +257,14 @@ class RecommendationListingDataModel {
     data['isArchived'] = this.isArchived;
     data['isFeatured'] = this.isFeatured;
     data['isTrending'] = this.isTrending;
+    data['purpose'] = this.purpose;
+    data['salePrice'] = this.salePrice;
+    data['currency'] = this.currency;
+    data['saleStatus'] = this.saleStatus;
+    data['bedrooms'] = this.bedrooms;
+    data['isBoosted'] = this.isBoosted;
+    data['isActivelyBoosted'] = this.isActivelyBoosted;
+    data['boostExpiresAt'] = this.boostExpiresAt;
     data['createdAt'] = this.createdAt;
     data['updatedAt'] = this.updatedAt;
     data['deletedAt'] = this.deletedAt;

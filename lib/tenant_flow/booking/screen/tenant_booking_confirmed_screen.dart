@@ -605,8 +605,9 @@ class TenantBookingConfirmedScreen extends StatelessWidget {
                         // ),
                       ],
                     ),
-                    Row(
+                    Column(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // Text(
                         //   'Member since April 2026',
@@ -624,6 +625,7 @@ class TenantBookingConfirmedScreen extends StatelessWidget {
                             fontWeight: FontWeight.w500,
                           ),
                         ),
+                        SizedBox(height: 5,),
                         Row(
                           children: [
                             InkWell(

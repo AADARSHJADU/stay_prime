@@ -8,6 +8,7 @@ import 'package:stay_prime/tenant_flow/core/tenant_access_guard.dart';
 import 'package:stay_prime/tenant_flow/property/model/tenant_listing_detail_model.dart';
 import 'package:stay_prime/utils/images.dart';
 
+import 'package:stay_prime/utils/listing_utils.dart';
 import '../../../landlord_flow/profile/screen/profile_screen.dart';
 import '../../../utils/app_constant.dart';
 import '../../dashboard/model/tenant_listing_model.dart';
@@ -121,7 +122,8 @@ RxString listingIdGet = "".obs;
     debugPrint('Listing ID: $listingId');
     listingIdGet.value = listingId;
     fetchListingDetail(listingId);
-    getReviewApi(listingId);
+    recordListingView(listingId);
+  }
     //
     // propertyId = args['id'] as String? ?? '1';
     // title = args['title'] as String? ?? 'Modern Room Near 75 Howard Street';
@@ -144,7 +146,7 @@ RxString listingIdGet = "".obs;
     //   ProjectImages.wishListImg,
     //   ProjectImages.wishListImg,
     // ]);
-  }
+
 
 
 
@@ -173,20 +175,20 @@ RxString listingIdGet = "".obs;
       listingDetail.value?.images?.map((e) => e.imageUrl ?? '').toList() ?? [];
 
 
-  Future<void> fetchListingDetail(String listingId ) async {
-
+  Future<void> fetchListingDetail(String listingId) async {
     isLoading.value = true;
     try {
       SharedPreferences prefs = await SharedPreferences.getInstance();
       String? token = prefs.getString('token');
       final url =
-          "${AppConstant.baseUrl}${AppConstant.tenantListings}/$listingId";
+          "${AppConstant.baseUrl}${AppConstant.publicListing}$listingId";
 
       final response = await http.get(
         Uri.parse(url),
         headers: {
           "Accept": "application/json",
-          "Authorization": "Bearer $token",
+          if (token != null && token.isNotEmpty)
+            "Authorization": "Bearer $token",
         },
       );
 
@@ -196,13 +198,11 @@ RxString listingIdGet = "".obs;
       if (response.statusCode == 200) {
         final model =
         TenantListingDetailModel.fromJson(jsonDecode(response.body));
-        debugPrint("model: $model");
+        listingDetail.value = model.data;
 
-          listingDetail.value = model.data!;
-
-        debugPrint("response: ${listingDetail.value}");
-        debugPrint("stayType: ${listingDetail.value?.stayType.toString()}");
-        debugPrint("enquiryId: ${model.data!.enquiryId.toString()}");
+        if (listingDetail.value?.purpose != 'sale') {
+          getReviewApi(listingId);
+        }
       } else {
         debugPrint("Error: ${response.body}");
       }
@@ -210,6 +210,105 @@ RxString listingIdGet = "".obs;
       debugPrint("Detail API error: $e");
     } finally {
       isLoading.value = false;
+    }
+  }
+
+  Future<void> recordListingView(String listingId) async {
+    if (listingId.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token') ?? '';
+      final url = "${AppConstant.baseUrl}${AppConstant.tenantListings}/$listingId/views";
+      await http.post(
+        Uri.parse(url),
+        headers: {
+          "Accept": "application/json",
+          if (token.isNotEmpty) "Authorization": "Bearer $token",
+        },
+      );
+    } catch (e) {
+      debugPrint("recordListingView error: $e");
+    }
+  }
+
+  Future<void> openChatWithSeller() async {
+    final item = listingDetail.value;
+    if (item == null) return;
+    final imgPath = imageUrls.isNotEmpty ? imageUrls.first : '';
+    final resolvedImg = ListingUtils.resolveImageUrl(imgPath);
+    final location = [item.city, item.state, item.country]
+        .where((e) => e != null && e.isNotEmpty)
+        .join(', ');
+
+    await TenantAccessGuard.openSaleChat({
+      'listingId': item.listingId ?? listingIdGet.value,
+      'propertyTitle': item.title ?? 'Property for Sale',
+      'address': location.isNotEmpty ? location : (item.address1 ?? ''),
+      'imageAsset': resolvedImg,
+      'name': item.owner?.name ?? 'Seller',
+      'avatar': ListingUtils.resolveImageUrl(item.owner?.profilePicUrl),
+      'userId': item.owner?.id ?? 0,
+      'purpose': 'sale',
+      'salePrice': item.salePrice ?? '0',
+      'currency': item.currency ?? 'XAF',
+      'city': item.city ?? '',
+      'state': item.state ?? '',
+      'country': item.country ?? '',
+      'listingCode': item.listingId ?? listingIdGet.value,
+      'whichCall': 'sale',
+    });
+  }
+
+  Future<bool> reportSaleListing(String reason, String details) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token') ?? '';
+      if (token.isEmpty) {
+        Get.snackbar(
+          'Login Required',
+          'Please login to report a listing.',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        return false;
+      }
+
+      final url = '${AppConstant.baseUrl}${AppConstant.saleReports}';
+      final response = await http.post(
+        Uri.parse(url),
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({
+          'listingId': listingDetail.value?.listingId ?? listingIdGet.value,
+          'reason': reason.trim(),
+          if (details.trim().isNotEmpty) 'details': details.trim(),
+        }),
+      );
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        Get.snackbar(
+          'Report Sent',
+          'Thank you. Our moderation team will review this listing.',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.green,
+          colorText: Colors.white,
+        );
+        return true;
+      } else {
+        Get.snackbar(
+          'Error',
+          body['message']?.toString() ?? 'Could not submit report',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+        );
+        return false;
+      }
+    } catch (e) {
+      Get.snackbar('Error', 'Could not submit report', snackPosition: SnackPosition.BOTTOM);
+      return false;
     }
   }
 

@@ -1,3 +1,5 @@
+import 'package:stay_prime/tenant_flow/subscription/model/active_boost_model.dart';
+
 class GetSubscriptionHistoryModel {
   bool? success;
   String? message;
@@ -56,19 +58,22 @@ class GetSubscriptionHistoryDataModel {
   int? id;
   int? userId;
   int? planId;
+  int? listingId;
   String? startDate;
   String? endDate;
   String? status;
   String? createdAt;
   String? updatedAt;
-  Null? deletedAt;
+  String? deletedAt;
   Plan? plan;
   Transaction? transaction;
+  BoostedListingSummary? listing;
 
   GetSubscriptionHistoryDataModel(
       {this.id,
         this.userId,
         this.planId,
+        this.listingId,
         this.startDate,
         this.endDate,
         this.status,
@@ -76,21 +81,26 @@ class GetSubscriptionHistoryDataModel {
         this.updatedAt,
         this.deletedAt,
         this.plan,
-        this.transaction});
+        this.transaction,
+        this.listing});
 
   GetSubscriptionHistoryDataModel.fromJson(Map<String, dynamic> json) {
     id = json['id'];
     userId = json['userId'];
     planId = json['planId'];
+    listingId = int.tryParse(json['listingId']?.toString() ?? '');
     startDate = json['startDate'];
     endDate = json['endDate'];
     status = json['status'];
     createdAt = json['createdAt'];
     updatedAt = json['updatedAt'];
-    deletedAt = json['deletedAt'];
+    deletedAt = json['deletedAt']?.toString();
     plan = json['plan'] != null ? new Plan.fromJson(json['plan']) : null;
     transaction = json['transaction'] != null
         ? new Transaction.fromJson(json['transaction'])
+        : null;
+    listing = json['listing'] != null
+        ? BoostedListingSummary.fromJson(json['listing'])
         : null;
   }
 
@@ -125,7 +135,7 @@ class Plan {
   bool? isActive;
   String? createdAt;
   String? updatedAt;
-  Null? deletedAt;
+  String? deletedAt;
 
   Plan(
       {this.id,
@@ -149,7 +159,7 @@ class Plan {
     isActive = json['isActive'];
     createdAt = json['createdAt'];
     updatedAt = json['updatedAt'];
-    deletedAt = json['deletedAt'];
+    deletedAt = json['deletedAt']?.toString();
   }
 
   Map<String, dynamic> toJson() {
@@ -181,7 +191,7 @@ class Transaction {
   String? paymentDate;
   String? createdAt;
   String? updatedAt;
-  Null? deletedAt;
+  String? deletedAt;
 
   Transaction(
       {this.id,
@@ -211,7 +221,7 @@ class Transaction {
     paymentDate = json['paymentDate'];
     createdAt = json['createdAt'];
     updatedAt = json['updatedAt'];
-    deletedAt = json['deletedAt'];
+    deletedAt = json['deletedAt']?.toString();
   }
 
   Map<String, dynamic> toJson() {

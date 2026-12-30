@@ -8,16 +8,21 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stay_prime/tenant_flow/core/tenant_access_guard.dart';
 import 'package:stay_prime/tenant_flow/dashboard/model/tenant_listing_model.dart';
 import 'package:stay_prime/tenant_flow/saved_booking/controller/save_booking_list_controller.dart';
+import 'package:stay_prime/tenant_flow/search/screen/tenant_map_stays_screen.dart';
 import 'package:stay_prime/utils/app_constant.dart';
 
 class TenantSeeAllController extends GetxController {
   final int? listingTypeId;
+  final int? propertyTypeId;
   final String? categoryName;
+  final String purpose;
 
   TenantSeeAllController({
     String? initialSection,
     this.listingTypeId,
+    this.propertyTypeId,
     this.categoryName,
+    this.purpose = 'rent',
   }) {
     if (initialSection != null && initialSection.isNotEmpty) {
       selectedSection.value = initialSection;
@@ -34,9 +39,20 @@ class TenantSeeAllController extends GetxController {
   final int limit = 10;
 
   final RxString selectedSection = 'All'.obs;
-  List<String> get availableSections => categoryName != null
-      ? ['All', 'Trending Stays', 'Featured Properties']
-      : ['All', 'Trending Stays', 'Featured Properties', 'Recommended'];
+  final RxString sortBy = 'newest'.obs;
+
+  bool get isSaleMode => purpose == 'sale';
+
+  List<String> get availableSections {
+    if (isSaleMode) {
+      return categoryName != null
+          ? ['All', 'Featured for Sale']
+          : ['All', 'Featured for Sale', 'Recently Added'];
+    }
+    return categoryName != null
+        ? ['All', 'Trending Stays', 'Featured Properties']
+        : ['All', 'Trending Stays', 'Featured Properties', 'Recommended'];
+  }
 
   final searchController = TextEditingController();
   final RxString searchKeyword = ''.obs;
@@ -83,10 +99,15 @@ class TenantSeeAllController extends GetxController {
       final queryParams = <String, String>{
         'page': page.toString(),
         'limit': limit.toString(),
+        if (isSaleMode) 'purpose': 'sale',
+        if (isSaleMode) 'sort': sortBy.value,
       };
 
       if (listingTypeId != null) {
         queryParams['listingTypeId'] = listingTypeId.toString();
+      }
+      if (propertyTypeId != null) {
+        queryParams['propertyTypeId'] = propertyTypeId.toString();
       }
 
       final section = selectedSection.value.toLowerCase();
@@ -94,6 +115,8 @@ class TenantSeeAllController extends GetxController {
         queryParams['isTrending'] = 'true';
       } else if (section.contains('featured')) {
         queryParams['isFeatured'] = 'true';
+      } else if (section.contains('recently added')) {
+        queryParams['sort'] = 'newest';
       }
 
       final query = searchKeyword.value.trim();
@@ -161,6 +184,27 @@ class TenantSeeAllController extends GetxController {
     if (selectedSection.value == section) return;
     selectedSection.value = section;
     fetchListings();
+  }
+
+  void changeSort(String sort) {
+    if (sortBy.value == sort) return;
+    sortBy.value = sort;
+    fetchListings();
+  }
+
+  void openMapView() {
+    Get.to(
+      () => TenantMapStaysScreen(),
+      arguments: {
+        'purpose': purpose,
+        'destination': searchKeyword.value.trim(),
+        'search': searchKeyword.value.trim(),
+        'city': '',
+        'state': '',
+        'propertyTypeId': propertyTypeId,
+        'listingTypeId': listingTypeId,
+      },
+    );
   }
 
   void onSearchChanged(String query) {

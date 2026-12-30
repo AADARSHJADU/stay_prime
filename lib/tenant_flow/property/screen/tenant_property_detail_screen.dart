@@ -19,6 +19,8 @@ import 'package:stay_prime/tenant_flow/widgets/tenant_design_calendar.dart';
 import 'package:stay_prime/utils/app_color.dart';
 import 'package:stay_prime/utils/app_constant.dart';
 import 'package:stay_prime/utils/images.dart';
+import 'package:stay_prime/utils/listing_utils.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../model/get_listing_review_model.dart';
 
@@ -78,74 +80,123 @@ class TenantPropertyDetailScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           SizedBox(height: 35),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    'XAF ${double.tryParse(item.rentPrice ?? "0")?.toInt() ?? 0}',
+                          if (item.purpose == 'sale') ...[
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: item.saleStatus == 'sold'
+                                        ? const Color(0xffFEE2E2)
+                                        : item.saleStatus == 'under_offer'
+                                            ? const Color(0xffFEF3C7)
+                                            : AppColor.primaryColor.withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    ListingUtils.formatSaleStatus(item.saleStatus),
                                     style: GoogleFonts.poppins(
-                                      color: AppColor.primaryColor,
-                                      fontSize: 15,
+                                      fontSize: 11,
                                       fontWeight: FontWeight.w600,
+                                      color: item.saleStatus == 'sold'
+                                          ? const Color(0xffDC2626)
+                                          : item.saleStatus == 'under_offer'
+                                              ? const Color(0xffD97706)
+                                              : AppColor.primaryColor,
                                     ),
                                   ),
-                                  Text(
-                                    "/${(item?.rentPriceUnit ?? 'Month').replaceAll('per_', '').capitalizeFirst}" ??
-                                        'Month',
-                                    // "/Month",
-                                    style: GoogleFonts.poppins(
-                                      color: Color(0xff666666),
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w400,
-                                    ),
+                                ),
+                                const Spacer(),
+                                Text(
+                                  'Ref: ${item.listingId ?? ''}',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                    color: const Color(0xff6B7280),
                                   ),
-                                ],
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              '${item.currency ?? 'XAF'} ${ListingUtils.formatPriceNumber(item.salePrice)}',
+                              style: GoogleFonts.poppins(
+                                color: AppColor.primaryColor,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
                               ),
-                              Container(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 10,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Color(0xffF4F7FF),
-                                  borderRadius: BorderRadius.circular(3),
-                                ),
-                                child: Column(
+                            ),
+                            const SizedBox(height: 4),
+                          ] else
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
                                   children: [
-                                    Row(
-                                      children: [
-                                        const Icon(
-                                          Icons.star,
-                                          color: Color(0xffFBBF24),
-                                          size: 16,
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          item.reviewsCount.toString(),
-                                          style: GoogleFonts.poppins(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w500,
-                                            color: AppColor.textColor,
-                                          ),
-                                        ),
-                                      ],
+                                    Text(
+                                      'XAF ${double.tryParse(item.rentPrice ?? "0")?.toInt() ?? 0}',
+                                      style: GoogleFonts.poppins(
+                                        color: AppColor.primaryColor,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                     Text(
-                                      '${item.reviewsCount.toString()} reviews',
+                                      "/${(item.rentPriceUnit ?? 'Month').replaceAll('per_', '').capitalizeFirst}",
                                       style: GoogleFonts.poppins(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w500,
-                                        color: AppColor.textColor,
+                                        color: const Color(0xff666666),
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w400,
                                       ),
                                     ),
                                   ],
                                 ),
-                              ),
-                            ],
-                          ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 10,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xffF4F7FF),
+                                    borderRadius: BorderRadius.circular(3),
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.star,
+                                            color: Color(0xffFBBF24),
+                                            size: 16,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            item.reviewsCount.toString(),
+                                            style: GoogleFonts.poppins(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w500,
+                                              color: AppColor.textColor,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      Text(
+                                        '${item.reviewsCount.toString()} reviews',
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w500,
+                                          color: AppColor.textColor,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
                           // const SizedBox(height: 6),
                           Text(
                             // "Modern Room Near 75 Howard Street",
@@ -181,8 +232,64 @@ class TenantPropertyDetailScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 16),
                           _featuresRow(c, item),
+                          if (item.purpose == 'sale' &&
+                              item.videoUrl != null &&
+                              item.videoUrl!.trim().isNotEmpty) ...[
+                            const SizedBox(height: 14),
+                            InkWell(
+                              onTap: () async {
+                                final uri = Uri.tryParse(item.videoUrl!.trim());
+                                if (uri != null && await canLaunchUrl(uri)) {
+                                  await launchUrl(
+                                    uri,
+                                    mode: LaunchMode.externalApplication,
+                                  );
+                                }
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 10,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColor.primaryColor.withValues(alpha: 0.08),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: AppColor.primaryColor.withValues(alpha: 0.25),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.play_circle_outline,
+                                      color: AppColor.primaryColor,
+                                      size: 20,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'Watch Property Video',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColor.primaryColor,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 16),
                           _mapSnippet(item),
+                          if (item.purpose == 'sale' &&
+                              ((item.landUseType ?? '').isNotEmpty ||
+                                  (item.roadAccess ?? '').isNotEmpty ||
+                                  (item.utilities?.isNotEmpty ?? false) ||
+                                  (item.titleSurveyInfo ?? '').isNotEmpty)) ...[
+                            const SizedBox(height: 16),
+                            _saleSpecsSection(context, item),
+                          ],
                           const SizedBox(height: 16),
                           Container(
                             width: MediaQuery.of(context).size.width,
@@ -240,44 +347,68 @@ class TenantPropertyDetailScreen extends StatelessWidget {
                           _amenitiesSection(c),
                           const SizedBox(height: 20),
                           _hostSection(item),
-                          const SizedBox(height: 20),
-                          _reviewsSection(c),
-                          const SizedBox(height: 20),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Availability & Move',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColor.textColor,
-                                    ),
+                          if (item.purpose == 'sale') ...[
+                            const SizedBox(height: 12),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton.icon(
+                                onPressed: () => _showReportDialog(context, c),
+                                icon: const Icon(
+                                  Icons.flag_outlined,
+                                  size: 16,
+                                  color: Color(0xff6B7280),
+                                ),
+                                label: Text(
+                                  'Report this listing',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                    color: const Color(0xff6B7280),
                                   ),
-                                  Text(
-                                    'This property is ready for move-in on the date\nmentioned below.',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w500,
-                                      color: AppColor.textColor,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 80),
+                          ] else ...[
+                            const SizedBox(height: 20),
+                            _reviewsSection(c),
+                            const SizedBox(height: 20),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Availability & Move',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColor.textColor,
+                                      ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                              Image.asset(
-                                ProjectImages.calendarImg,
-                                width: 70,
-                                height: 55,
-                              ),
-                            ],
-                          ),
+                                    Text(
+                                      'This property is ready for move-in on the date\nmentioned below.',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.w500,
+                                        color: AppColor.textColor,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Image.asset(
+                                  ProjectImages.calendarImg,
+                                  width: 70,
+                                  height: 55,
+                                ),
+                              ],
+                            ),
 
-                          const SizedBox(height: 12),
-                          _availabilityFields(c),
-                          const SizedBox(height: 80),
+                            const SizedBox(height: 12),
+                            _availabilityFields(c),
+                            const SizedBox(height: 80),
+                          ],
                         ],
                       ),
                     ),
@@ -554,6 +685,28 @@ ${AppConstant.baseUrl}${AppConstant.tenantListings}/${c.listingDetail.value!.lis
     TenantPropertyDetailController c,
     TenantListingDetailDataModel item,
   ) {
+    if (item.purpose == 'sale') {
+      return Wrap(
+        spacing: 16,
+        runSpacing: 8,
+        alignment: WrapAlignment.spaceAround,
+        children: [
+          if (item.bedrooms != null)
+            _feature(ProjectImages.room, '${item.bedrooms} Beds'),
+          if (item.bathrooms != null)
+            _feature(ProjectImages.bath, '${item.bathrooms} Bath'),
+          _feature(
+            ProjectImages.home,
+            '${double.tryParse(item.propertyArea ?? "0")?.toInt() ?? 0} ${item.propertyUnit ?? "sqm"}',
+          ),
+          _feature(
+            ProjectImages.room,
+            ListingUtils.formatSellerType(item.sellerType),
+          ),
+        ],
+      );
+    }
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceAround,
       children: [
@@ -2640,25 +2793,29 @@ ${AppConstant.baseUrl}${AppConstant.tenantListings}/${c.listingDetail.value!.lis
         children: [
           Obx(() {
             final item = c.listingDetail.value;
+            final isSale = item?.purpose == 'sale';
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'XAF ${double.tryParse(item?.rentPrice ?? "0")?.toInt() ?? 0}',
+                  isSale
+                      ? '${item?.currency ?? 'XAF'} ${ListingUtils.formatPriceNumber(item?.salePrice)}'
+                      : 'XAF ${double.tryParse(item?.rentPrice ?? "0")?.toInt() ?? 0}',
                   style: GoogleFonts.poppins(
-                    fontSize: 18,
+                    fontSize: 17,
                     fontWeight: FontWeight.w700,
                     color: AppColor.blackColor,
                   ),
                 ),
                 Text(
-                  (item?.rentPriceUnit ?? 'Month')
-                          .replaceAll('per_', '')
-                          .capitalizeFirst ??
-                      'Month',
-                  // (item?.rentPriceUnit ?? 'Month').replaceAll('per_', ''),
+                  isSale
+                      ? ListingUtils.formatSaleStatus(item?.saleStatus)
+                      : ((item?.rentPriceUnit ?? 'Month')
+                              .replaceAll('per_', '')
+                              .capitalizeFirst ??
+                          'Month'),
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     color: AppColor.textColor,
@@ -2668,91 +2825,223 @@ ${AppConstant.baseUrl}${AppConstant.tenantListings}/${c.listingDetail.value!.lis
               ],
             );
           }),
-          // Column(
-          //   crossAxisAlignment: CrossAxisAlignment.start,
-          //   mainAxisSize: MainAxisSize.min,
-          //   children: [
-          //     Obx((){
-          //       return
-          //       Text(
-          //         // '\$85',
-          //         '\$${double.tryParse(item?.rentPrice ?? "0")?.toInt() ?? 0}',
-          //         style: GoogleFonts.poppins(
-          //           fontSize: 18,
-          //           fontWeight: FontWeight.w700,
-          //           color: AppColor.blackColor,
-          //         ),
-          //       );
-          //     }),
-          //     Text(
-          //       item?.rentPriceUnit ?? 'Month',
-          //       // 'For 1 Night',
-          //       style: GoogleFonts.poppins(
-          //         fontSize: 11,
-          //         color: AppColor.textColor,
-          //         fontWeight: FontWeight.w500,
-          //       ),
-          //     ),
-          //   ],
-          // ),
           const SizedBox(width: 16),
-          Container(
-            width: 150,
-            child: Material(
-              color: AppColor.primaryColor,
-              borderRadius: BorderRadius.circular(8),
-              child: InkWell(
-                onTap: () {
-                  print('reserve tapping-----');
-                  final imagePath = c.imageUrls[0];
-
-                  final imageUrl = imagePath.startsWith('http')
-                      ? imagePath
-                      : '${AppConstant.imageUrl}$imagePath';
-                  print(imageUrl);
-                  c.onReserve(
-                    c.listingDetail.value!.title.toString(),
-                    c.listingDetail.value!.address1.toString(),
-                    c.listingDetail.value!.rentPrice.toString(),
-                    c.listingDetail.value!.securityDeposit.toString(),
-                    c.listingDetail.value!.roomDetails.toString(),
-                    c.listingDetail.value!.bathrooms.toString(),
-                    c.listingDetail.value!.propertyArea.toString(),
-                    c.listingDetail.value!.furnishingStatus
-                        .toString()
-                        .capitalizeFirst
-                        .toString(),
-                    formatValidity(
-                      c.listingDetail.value!.availableFrom.toString(),
-                    ),
-                    c.listingDetail.value!.stayType == 'long_stay'
-                        ? "Long Stay"
-                        : 'Short Stay',
-                    formatRentUnit(
-                      c.listingDetail.value!.rentPriceUnit.toString(),
-                    ),
-                    imageUrl,
-                    c.listingDetail.value!.listingId.toString(),
-                    ownerId: c.listingDetail.value!.owner?.id,
-                    ownerName: c.listingDetail.value!.owner?.name,
-                    ownerAvatar: c.listingDetail.value!.owner?.profilePicUrl,
-                    enquiryId: c.listingDetail.value!.enquiryId,
-                  );
-                },
+          Obx(() {
+            final isSale = c.listingDetail.value?.purpose == 'sale';
+            return SizedBox(
+              width: isSale ? 175 : 150,
+              child: Material(
+                color: AppColor.primaryColor,
                 borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  child: Text(
-                    'Reserve',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.poppins(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
+                child: InkWell(
+                  onTap: () {
+                    if (isSale) {
+                      c.openChatWithSeller();
+                      return;
+                    }
+                    final imagePath =
+                        c.imageUrls.isNotEmpty ? c.imageUrls[0] : '';
+
+                    final imageUrl = imagePath.startsWith('http')
+                        ? imagePath
+                        : '${AppConstant.imageUrl}$imagePath';
+                    c.onReserve(
+                      c.listingDetail.value!.title.toString(),
+                      c.listingDetail.value!.address1.toString(),
+                      c.listingDetail.value!.rentPrice.toString(),
+                      c.listingDetail.value!.securityDeposit.toString(),
+                      c.listingDetail.value!.roomDetails.toString(),
+                      c.listingDetail.value!.bathrooms.toString(),
+                      c.listingDetail.value!.propertyArea.toString(),
+                      c.listingDetail.value!.furnishingStatus
+                          .toString()
+                          .capitalizeFirst
+                          .toString(),
+                      formatValidity(
+                        c.listingDetail.value!.availableFrom.toString(),
+                      ),
+                      c.listingDetail.value!.stayType == 'long_stay'
+                          ? "Long Stay"
+                          : 'Short Stay',
+                      formatRentUnit(
+                        c.listingDetail.value!.rentPriceUnit.toString(),
+                      ),
+                      imageUrl,
+                      c.listingDetail.value!.listingId.toString(),
+                      ownerId: c.listingDetail.value!.owner?.id,
+                      ownerName: c.listingDetail.value!.owner?.name,
+                      ownerAvatar: c.listingDetail.value!.owner?.profilePicUrl,
+                      enquiryId: c.listingDetail.value!.enquiryId,
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    child: Text(
+                      isSale ? 'CHAT WITH SELLER' : 'Reserve',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.poppins(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: isSale ? 13 : 15,
+                      ),
                     ),
                   ),
                 ),
               ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _saleSpecsSection(
+    BuildContext context,
+    TenantListingDetailDataModel item,
+  ) {
+    final rows = <MapEntry<String, String>>[
+      if ((item.landUseType ?? '').isNotEmpty)
+        MapEntry('Land Use', item.landUseType!),
+      if ((item.roadAccess ?? '').isNotEmpty)
+        MapEntry('Road Access', item.roadAccess!),
+      if (item.utilities != null && item.utilities!.isNotEmpty)
+        MapEntry('Utilities', item.utilities!.join(', ')),
+      if ((item.titleSurveyInfo ?? '').isNotEmpty)
+        MapEntry('Title / Survey Info', item.titleSurveyInfo!),
+    ];
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColor.whiteColor,
+        borderRadius: BorderRadius.circular(10),
+        boxShadow: [
+          BoxShadow(
+            color: AppColor.blackColor.withOpacity(0.1),
+            blurRadius: 4,
+            offset: const Offset(5, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Property & Land Specifications',
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColor.textColor,
+            ),
+          ),
+          const SizedBox(height: 10),
+          ...rows.map(
+            (e) => Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 125,
+                    child: Text(
+                      e.key,
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: const Color(0xff6B7280),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      e.value,
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppColor.textColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showReportDialog(
+    BuildContext context,
+    TenantPropertyDetailController c,
+  ) {
+    final reasonCtrl = TextEditingController();
+    final detailsCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        title: Text(
+          'Report Listing',
+          style: GoogleFonts.poppins(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: AppColor.textColor,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: reasonCtrl,
+              maxLength: 255,
+              style: GoogleFonts.poppins(fontSize: 12),
+              decoration: InputDecoration(
+                labelText: 'Reason *',
+                hintText: 'e.g. Incorrect price or suspicious listing',
+                labelStyle: GoogleFonts.poppins(fontSize: 12),
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: detailsCtrl,
+              maxLines: 3,
+              style: GoogleFonts.poppins(fontSize: 12),
+              decoration: InputDecoration(
+                labelText: 'Additional Details (optional)',
+                labelStyle: GoogleFonts.poppins(fontSize: 12),
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text('Cancel', style: GoogleFonts.poppins(color: Colors.grey)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColor.primaryColor,
+            ),
+            onPressed: () async {
+              if (reasonCtrl.text.trim().isEmpty) {
+                Get.snackbar('Required', 'Please enter a reason',
+                    snackPosition: SnackPosition.BOTTOM);
+                return;
+              }
+              final ok = await c.reportSaleListing(
+                reasonCtrl.text,
+                detailsCtrl.text,
+              );
+              if (ok && ctx.mounted) Navigator.of(ctx).pop();
+            },
+            child: Text(
+              'Submit',
+              style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.w600),
             ),
           ),
         ],

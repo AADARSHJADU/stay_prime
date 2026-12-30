@@ -101,7 +101,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),SizedBox(height: 15,),
                     _menuTile(
                       icon: ProjectImages.mySubscriptionProfile,
-                      label: 'My Subscription',
+                      label: 'My Property Boosts',
                       onTap: controller.openSubscription,
                     ),
                     SizedBox(height: 15),

@@ -32,6 +32,7 @@ class ProfileController extends GetxController {
   final RxString country = ''.obs;
   final RxString profilePicUrl = ''.obs;
   final RxString isVerified = "".obs;
+  final RxString userRole = "".obs;
   final RxBool isLoading = false.obs;
   final RxBool isSubscription = false.obs;
   final RxString planName = ''.obs;
@@ -108,6 +109,7 @@ class ProfileController extends GetxController {
           country.value = profileModel.data!.country ?? '';
           profilePicUrl.value =  AppConstant.imageUrl + profileModel.data!.profilePicUrl.toString();
           isVerified.value = profileModel.data!.isVerified ?? '';
+          userRole.value = profileModel.data!.role ?? '';
           isSubscription.value = profileModel.data!.hasActiveSubscription ?? false;
           debugPrint('Profile loaded: ${profileModel.data!.name}');
           debugPrint('hasActiveSubscription loaded: ${profileModel.data!.hasActiveSubscription}');
@@ -387,7 +389,11 @@ class ProfileController extends GetxController {
   }
 
   void openSubscription() {
-    Get.to(() => TenantSubscriptionStatusScreen());
+    final isLandlord = userRole.value.toLowerCase() == 'landlord';
+    Get.to(
+      () => TenantSubscriptionStatusScreen(),
+      arguments: {'isLandlord': isLandlord},
+    );
   }
 
   void deleteProfile() {

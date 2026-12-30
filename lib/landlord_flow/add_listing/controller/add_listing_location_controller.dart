@@ -78,6 +78,8 @@ class AddListingLocationController extends GetxController {
         debugPrint('Address: $address');
 
         addressLine1Controller.text = address;
+        cityController.text = place.locality ?? '';
+        pincodeController.text = place.postalCode ?? '';
       }
     } catch (e) {
       debugPrint('Geocoding Error: $e');

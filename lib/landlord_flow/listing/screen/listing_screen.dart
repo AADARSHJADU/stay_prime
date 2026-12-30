@@ -6,6 +6,7 @@ import 'package:stay_prime/landlord_flow/listing/controller/listing_controller.d
 import 'package:stay_prime/utils/app_color.dart';
 import 'package:stay_prime/utils/app_constant.dart';
 import 'package:stay_prime/utils/images.dart';
+import 'package:stay_prime/utils/listing_utils.dart';
 
 import '../../../tenant_flow/saved_booking/screen/save_booking_list.dart';
 import '../model/get_listing_model.dart';
@@ -121,7 +122,55 @@ class _ListingScreenState extends State<ListingScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
+                 /* Obx(() => Row(
+                        children: [
+                          for (final opt in const [
+                            ('all', 'All'),
+                            ('rent', 'For Rent'),
+                            ('sale', 'For Sale'),
+                          ])
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: GestureDetector(
+                                onTap: () =>
+                                    controller.selectPurposeFilter(opt.$1),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: controller
+                                                .selectedPurposeFilter.value ==
+                                            opt.$1
+                                        ? AppColor.primaryColor
+                                        : Colors.white,
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(
+                                      color: controller.selectedPurposeFilter
+                                                  .value ==
+                                              opt.$1
+                                          ? AppColor.primaryColor
+                                          : const Color(0xffE5E7EB),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    opt.$2,
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w500,
+                                      color: controller.selectedPurposeFilter
+                                                  .value ==
+                                              opt.$1
+                                          ? Colors.white
+                                          : AppColor.textColor,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      )),
+                  const SizedBox(height: 10),*/
                   Obx(() {
                     final selectedStatus = controller.selectedStatus.value;
 
@@ -168,7 +217,55 @@ class _ListingScreenState extends State<ListingScreen> {
                   //     ),
                   //   ),
                   // ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
+                  Obx(() => Row(
+                        children: [
+                          for (final opt in const [
+                            ('all', 'All'),
+                            ('rent', 'For Rent'),
+                            ('sale', 'For Sale'),
+                          ])
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: GestureDetector(
+                                onTap: () =>
+                                    controller.selectPurposeFilter(opt.$1),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: controller
+                                                .selectedPurposeFilter.value ==
+                                            opt.$1
+                                        ? AppColor.primaryColor
+                                        : Colors.white,
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(
+                                      color: controller.selectedPurposeFilter
+                                                  .value ==
+                                              opt.$1
+                                          ? AppColor.primaryColor
+                                          : const Color(0xffE5E7EB),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    opt.$2,
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w500,
+                                      color: controller.selectedPurposeFilter
+                                                  .value ==
+                                              opt.$1
+                                          ? Colors.white
+                                          : AppColor.textColor,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      )),
+                  const SizedBox(height: 10),
                   Obx(() {
                     // final total = controller.filteredListings.length;
                     final total = controller.getListingList.length;
@@ -429,7 +526,7 @@ class _ListingScreenState extends State<ListingScreen> {
 
                       Divider(color: AppColor.greyColor, thickness: 1),
 
-                      _actionRow(item,listingId),
+                      _actionRow(item,listingId, itemNew),
                     ],
                   ),
                 ),
@@ -470,7 +567,7 @@ class _ListingScreenState extends State<ListingScreen> {
 
                       Divider(color: AppColor.greyColor, thickness: 1),
 
-                      _actionRow(item,listingId),
+                      _actionRow(item,listingId, itemNew),
                     ],
                   ),
                 ),
@@ -694,9 +791,61 @@ class _ListingScreenState extends State<ListingScreen> {
 
   // Widget _listingImage(ListingItem item) {
   Widget _listingContent(ListingItem item, Items itemNew) {
+    final isSale = itemNew.purpose == 'sale';
+    final isBoosted = ListingUtils.isListingBoostActive(
+      isActivelyBoosted: itemNew.isActivelyBoosted,
+      isBoosted: itemNew.isBoosted,
+      boostExpiresAt: itemNew.boostExpiresAt,
+    );
+    final boostDays = ListingUtils.boostDaysRemaining(itemNew.boostExpiresAt);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (isSale || isBoosted) ...[
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              if (isSale)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: AppColor.primaryColor.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    ListingUtils.formatSaleStatus(itemNew.saleStatus)
+                        .toUpperCase(),
+                    style: GoogleFonts.poppins(
+                      color: AppColor.primaryColor,
+                      fontSize: 8,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              if (isBoosted)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: const Color(0xffFEF3C7),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    boostDays > 0 ? 'BOOSTED • ${boostDays}d left' : 'BOOSTED',
+                    style: GoogleFonts.poppins(
+                      color: const Color(0xffB45309),
+                      fontSize: 8,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+        ],
         Text(
           item.title,
           overflow: TextOverflow.ellipsis,
@@ -707,7 +856,7 @@ class _ListingScreenState extends State<ListingScreen> {
           ),
         ),
 
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
 
         Row(
           children: [
@@ -737,8 +886,12 @@ class _ListingScreenState extends State<ListingScreen> {
         const SizedBox(height: 5),
 
         Text(
-         'XAF ${(double.tryParse(itemNew.rentPrice?.toString() ?? '')?.toInt().toString()) ?? itemNew.rentPrice ?? 'N/A'} /${formatRentUnit(itemNew.rentPriceUnit)}',
-          // item.price,
+          isSale
+              ? ListingUtils.formatPriceNumber(
+                  itemNew.salePrice ?? 0,
+                  currency: itemNew.currency ?? 'USD',
+                )
+              : 'XAF ${(double.tryParse(itemNew.rentPrice?.toString() ?? '')?.toInt().toString()) ?? itemNew.rentPrice ?? 'N/A'} /${formatRentUnit(itemNew.rentPriceUnit)}',
           style: GoogleFonts.poppins(
             color: AppColor.primaryColor,
             fontSize: 12,
@@ -746,17 +899,42 @@ class _ListingScreenState extends State<ListingScreen> {
           ),
         ),
 
+        if (item.status == ListingStatus.reject &&
+            (itemNew.rejectionReason ?? '').isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            'Reason: ${itemNew.rejectionReason}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.poppins(
+              color: const Color(0xffDC2626),
+              fontSize: 9,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+
         const SizedBox(height: 8),
         Row(
           children: [
             Expanded(
-              child: _metaText('${item.beds}', ProjectImages.bhkIcon),
+              child: _metaText(
+                  isSale
+                      ? '${itemNew.bedrooms ?? 0} Beds'
+                      : '${item.beds}',
+                  ProjectImages.bhkIcon),
             ),
             Expanded(
               child: _metaText('${item.baths} Bath', ProjectImages.bath),
             ),
             Expanded(
-              child: _metaText(item.furnished ?? '', ProjectImages.furnished),
+              child: _metaText(
+                  isSale
+                      ? (itemNew.propertyArea != null
+                          ? '${itemNew.propertyArea} ${itemNew.propertyUnit ?? ''}'
+                          : (itemNew.landUseType ?? 'Sale'))
+                      : (item.furnished ?? ''),
+                  ProjectImages.furnished),
             ),
           ],
         )
@@ -782,7 +960,9 @@ class _ListingScreenState extends State<ListingScreen> {
     switch (status) {
       case ListingStatus.active:
         return 130;
-        // return 85;
+
+      case ListingStatus.boosted:
+        return 130;
 
       case ListingStatus.underReview:
         return 130;
@@ -802,7 +982,9 @@ class _ListingScreenState extends State<ListingScreen> {
     switch (status) {
       case ListingStatus.active:
         return 130;
-        // return 110;
+
+      case ListingStatus.boosted:
+        return 130;
 
       case ListingStatus.underReview:
         return 130;
@@ -818,7 +1000,7 @@ class _ListingScreenState extends State<ListingScreen> {
     }
   }
 
-  Widget _actionRow(ListingItem item, String? listingId) {
+  Widget _actionRow(ListingItem item, String? listingId, Items itemNew) {
     if (item.status == ListingStatus.reject) {
       return SizedBox(
         // width: double.infinity,
@@ -902,26 +1084,101 @@ class _ListingScreenState extends State<ListingScreen> {
     }
 
     if (item.status == ListingStatus.active) {
-      return Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      final canBoost = ListingUtils.canBoostListing(
+        status: itemNew.status,
+        isArchived: itemNew.isArchived,
+        purpose: itemNew.purpose,
+        isBooked: itemNew.isBooked,
+        saleStatus: itemNew.saleStatus,
+        isActivelyBoosted: itemNew.isActivelyBoosted,
+        isBoosted: itemNew.isBoosted,
+        boostExpiresAt: itemNew.boostExpiresAt,
+      );
+      return Column(
         children: [
-          _actionBtn(
-            'View',
-            ProjectImages.view,
-            () => controller.onView(listingId!),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: _actionBtn(
+                  'View',
+                  ProjectImages.view,
+                  () => controller.onView(listingId!),
+                ),
+              ),
+              if (canBoost) ...[
+                _verticalDivider(),
+                Expanded(
+                  child: InkWell(
+                    onTap: () => controller.openBoostProperty(listingId!),
+                    borderRadius: BorderRadius.circular(6),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.bolt,
+                              size: 14, color: AppColor.primaryColor),
+                          const SizedBox(width: 2),
+                          Text(
+                            'Boost',
+                            style: GoogleFonts.poppins(
+                              color: AppColor.primaryColor,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+             /* _verticalDivider(),
+              _actionBtn(
+                'Inquires',
+                ProjectImages.inquires,
+                () => controller.onMore(listingId!),
+              ),*/
+            ],
           ),
-          // _verticalDivider(),
-          // _actionBtn(
-          //   'Edit',
-          //   ProjectImages.edit,
-          //   () => controller.onEdit(item.id),
-          // ),
-          _verticalDivider(),
-          _actionBtn(
-            'Inquires',
-            ProjectImages.inquires,
-            () => controller.onMore(listingId!),
-          ),
+          if (itemNew.purpose == 'sale') ...[
+            const SizedBox(height: 2),
+            Align(
+              alignment: Alignment.centerRight,
+              child: PopupMenuButton<String>(
+                onSelected: (status) => controller.updateSaleStatus(
+                  listingId: listingId!,
+                  saleStatus: status,
+                ),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'for_sale', child: Text('For Sale')),
+                  PopupMenuItem(
+                      value: 'under_offer', child: Text('Under Offer')),
+                  PopupMenuItem(value: 'sold', child: Text('Sold')),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.sell_outlined,
+                          size: 13, color: AppColor.primaryColor),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Status: ${ListingUtils.formatSaleStatus(itemNew.saleStatus)} ▾',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: AppColor.primaryColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       );
     }
@@ -1072,6 +1329,8 @@ class _ListingScreenState extends State<ListingScreen> {
     switch (status) {
       case ListingStatus.active:
         return 'Active';
+      case ListingStatus.boosted:
+        return 'Boosted';
       case ListingStatus.underReview:
         return 'Under Review';
       case ListingStatus.reject:
@@ -1087,6 +1346,8 @@ class _ListingScreenState extends State<ListingScreen> {
     switch (status) {
       case ListingStatus.active:
         return AppColor.primaryColor;
+      case ListingStatus.boosted:
+        return AppColor.primaryColor;
       case ListingStatus.underReview:
         return Color(0xffF99F18);
       case ListingStatus.reject:
@@ -1101,6 +1362,8 @@ class _ListingScreenState extends State<ListingScreen> {
   Color _statusColor(ListingStatus status) {
     switch (status) {
       case ListingStatus.active:
+        return const Color(0xffEDF6FC);
+      case ListingStatus.boosted:
         return const Color(0xffEDF6FC);
       case ListingStatus.underReview:
         return const Color(0xffEDF6FC);

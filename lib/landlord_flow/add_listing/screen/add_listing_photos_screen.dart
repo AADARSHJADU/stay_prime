@@ -49,6 +49,16 @@ class AddListingPhotosScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   Obx(() => _additionalGrid(controller)),
+                  Obx(() {
+                    if (!controller.isSale) return const SizedBox.shrink();
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 20),
+                        _authorityDocumentSection(controller),
+                      ],
+                    );
+                  }),
                   const SizedBox(height: 16),
                   _photoTipsBox(),
                 ],
@@ -484,6 +494,75 @@ class AddListingPhotosScreen extends StatelessWidget {
           ),
           ),
       ),
+    );
+  }
+
+  Widget _authorityDocumentSection(AddListingPhotosController c) {
+    final pickedName = c.authorityDocumentName.value;
+    final existingName = c.existingAuthorityDocumentName.value;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text('Authority / Ownership Document',
+                style: addListingSectionTitleStyle()),
+            const SizedBox(width: 6),
+            Text(
+              '(Optional & Private)',
+              style: addListingSubheadingStyle().copyWith(fontSize: 10),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Visible only to you and admin reviewers — never shown publicly. Accepts PDF, JPG, PNG or WEBP.',
+          style: addListingSubheadingStyle().copyWith(fontSize: 10),
+        ),
+        const SizedBox(height: 10),
+        InkWell(
+          onTap: c.pickAuthorityDocument,
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            decoration: BoxDecoration(
+              color: const Color(0xffFAFAFA),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppColor.primaryColor.withOpacity(0.5)),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.verified_user_outlined,
+                    color: AppColor.primaryColor, size: 22),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    pickedName ??
+                        (existingName != null
+                            ? 'Uploaded: $existingName (Tap to replace)'
+                            : 'Tap to upload ownership or authority proof'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: pickedName != null || existingName != null
+                          ? AppColor.primaryColor
+                          : AppColor.textColor,
+                    ),
+                  ),
+                ),
+                if (pickedName != null)
+                  IconButton(
+                    icon: const Icon(Icons.close, size: 18),
+                    onPressed: c.removeAuthorityDocument,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 

@@ -1,0 +1,20 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import L from 'leaflet';
+import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
+
+const pin = L.divIcon({ className: '', html: '<div style="background:#2563eb;border:3px solid white;border-radius:50%;width:20px;height:20px;box-shadow:0 1px 5px #555"></div>', iconSize: [20, 20], iconAnchor: [10, 10] });
+function FitResults({ points }) {
+  const map = useMap();
+  useEffect(() => { if (points.length === 1) map.setView(points[0], 13); else if (points.length > 1) map.fitBounds(points, { padding: [35, 35], maxZoom: 13 }); }, [map, points]);
+  return null;
+}
+
+export default function PropertyResultsMap({ items }) {
+  const mapRef = useRef(null);
+  const [mapStyle, setMapStyle] = useState('street');
+  const located = items.filter((item) => item.latitude1 != null && item.longitude1 != null && String(item.latitude1).trim() !== '' && String(item.longitude1).trim() !== '' && Number.isFinite(Number(item.latitude1)) && Number.isFinite(Number(item.longitude1)) && Math.abs(Number(item.latitude1)) <= 90 && Math.abs(Number(item.longitude1)) <= 180);
+  const points = React.useMemo(() => located.map((item) => [Number(item.latitude1), Number(item.longitude1)]), [items]);
+  if (!located.length) return <div className="rounded-2xl border border-gray-200 bg-gray-50 p-10 text-center text-sm text-gray-500">No properties on this page have a map location. Try another page or switch to list view.</div>;
+  return <div className="space-y-2"><p className="text-xs text-gray-500">Showing {located.length} of {items.length} properties on this page with a saved location.</p><div className="relative h-[520px] overflow-hidden rounded-2xl border border-gray-200"><MapContainer ref={mapRef} center={points[0]} zoom={10} zoomControl={false} scrollWheelZoom className="h-full w-full" style={{ zIndex: 0 }}>{mapStyle === 'street' ? <TileLayer attribution="&copy; OpenStreetMap contributors" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} /> : <TileLayer attribution="Tiles &copy; Esri" url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" maxZoom={19} maxNativeZoom={18} />}<FitResults points={points} />{located.map((item) => <Marker key={item.id} position={[Number(item.latitude1), Number(item.longitude1)]} icon={pin}><Popup><div className="space-y-1"><p className="font-bold">{item.title || 'Property'}</p><p>{item.currency || 'XAF'} {Number(item.purpose === 'sale' ? item.salePrice : item.rentPrice).toLocaleString()}</p><p>{[item.city, item.state].filter(Boolean).join(', ')}</p><Link to={`${item.purpose === 'sale' ? '/buy/' : '/property/'}${encodeURIComponent(item.listingId)}`} className="font-semibold text-blue-700">View property</Link></div></Popup></Marker>)}</MapContainer><div className="absolute left-3 top-3 z-10 flex flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-md"><button type="button" aria-label="Zoom in" onClick={() => mapRef.current?.zoomIn()} className="h-9 w-9 text-xl font-semibold text-gray-700 hover:bg-gray-100">+</button><button type="button" aria-label="Zoom out" onClick={() => mapRef.current?.zoomOut()} className="h-9 w-9 border-t border-gray-200 text-xl font-semibold text-gray-700 hover:bg-gray-100">−</button></div><div className="absolute right-3 top-3 z-10 flex rounded-lg border border-gray-200 bg-white p-1 shadow-md" role="group" aria-label="Map style"><button type="button" aria-pressed={mapStyle === 'street'} onClick={() => setMapStyle('street')} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${mapStyle === 'street' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>Map</button><button type="button" aria-pressed={mapStyle === 'satellite'} onClick={() => setMapStyle('satellite')} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${mapStyle === 'satellite' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>Satellite</button></div></div></div>;
+}

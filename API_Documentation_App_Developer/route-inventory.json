@@ -1,0 +1,2117 @@
+[
+  {
+    "method": "GET",
+    "path": "/admin/activity-logs",
+    "middleware": [],
+    "handler": "activityLogController.getActivityLogs",
+    "controller": "backend/src/modules/admin/controllers/activityLog.controller.js:getActivityLogs",
+    "source": "backend/src/modules/admin/routes/activityLog.routes.js:5"
+  },
+  {
+    "method": "DELETE",
+    "path": "/admin/activity-logs/:id",
+    "middleware": [],
+    "handler": "activityLogController.deleteLog",
+    "controller": "backend/src/modules/admin/controllers/activityLog.controller.js:deleteLog",
+    "source": "backend/src/modules/admin/routes/activityLog.routes.js:7"
+  },
+  {
+    "method": "DELETE",
+    "path": "/admin/activity-logs/clear-all",
+    "middleware": [],
+    "handler": "activityLogController.clearAllLogs",
+    "controller": "backend/src/modules/admin/controllers/activityLog.controller.js:clearAllLogs",
+    "source": "backend/src/modules/admin/routes/activityLog.routes.js:6"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/amenities",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')"
+    ],
+    "handler": "amenitiesController.getAmenities",
+    "controller": "backend/src/modules/admin/controllers/amenities.controller.js:getAmenities",
+    "source": "backend/src/modules/admin/routes/amenities.routes.js:20"
+  },
+  {
+    "method": "POST",
+    "path": "/admin/amenities",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')",
+      "upload.single('icon')",
+      "optimizeImage",
+      "validate(validateCreateAmenity)"
+    ],
+    "handler": "amenitiesController.createAmenity",
+    "controller": "backend/src/modules/admin/controllers/amenities.controller.js:createAmenity",
+    "source": "backend/src/modules/admin/routes/amenities.routes.js:26"
+  },
+  {
+    "method": "DELETE",
+    "path": "/admin/amenities/:id",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')",
+      "validate(validateDeleteAmenity)"
+    ],
+    "handler": "amenitiesController.deleteAmenity",
+    "controller": "backend/src/modules/admin/controllers/amenities.controller.js:deleteAmenity",
+    "source": "backend/src/modules/admin/routes/amenities.routes.js:44"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/amenities/:id",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')",
+      "validate(validateGetAmenityById)"
+    ],
+    "handler": "amenitiesController.getAmenityById",
+    "controller": "backend/src/modules/admin/controllers/amenities.controller.js:getAmenityById",
+    "source": "backend/src/modules/admin/routes/amenities.routes.js:23"
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/amenities/:id",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')",
+      "upload.single('icon')",
+      "optimizeImage",
+      "validate(validateUpdateAmenity)"
+    ],
+    "handler": "amenitiesController.updateAmenity",
+    "controller": "backend/src/modules/admin/controllers/amenities.controller.js:updateAmenity",
+    "source": "backend/src/modules/admin/routes/amenities.routes.js:35"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/bookings/long-stay",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')"
+    ],
+    "handler": "adminBookingController.getLongStayBookings",
+    "controller": "backend/src/modules/admin/controllers/booking.controller.js:getLongStayBookings",
+    "source": "backend/src/modules/admin/routes/booking.routes.js:11"
+  },
+  {
+    "method": "POST",
+    "path": "/admin/bookings/payments/:paymentId/disburse",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')"
+    ],
+    "handler": "adminBookingController.retryLandlordPayout",
+    "controller": "backend/src/modules/admin/controllers/booking.controller.js:retryLandlordPayout",
+    "source": "backend/src/modules/admin/routes/booking.routes.js:12"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/bookings/short-stay",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')"
+    ],
+    "handler": "adminBookingController.getShortStayBookings",
+    "controller": "backend/src/modules/admin/controllers/booking.controller.js:getShortStayBookings",
+    "source": "backend/src/modules/admin/routes/booking.routes.js:10"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/business-types",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')"
+    ],
+    "handler": "businessTypeController.getBusinessTypes",
+    "controller": "backend/src/modules/admin/controllers/businessType.controller.js:getBusinessTypes",
+    "source": "backend/src/modules/admin/routes/businessType.routes.js:19"
+  },
+  {
+    "method": "POST",
+    "path": "/admin/business-types",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')",
+      "upload.single('icon')",
+      "optimizeImage",
+      "validate(validateCreateBusinessType)"
+    ],
+    "handler": "businessTypeController.createBusinessType",
+    "controller": "backend/src/modules/admin/controllers/businessType.controller.js:createBusinessType",
+    "source": "backend/src/modules/admin/routes/businessType.routes.js:22"
+  },
+  {
+    "method": "DELETE",
+    "path": "/admin/business-types/:id",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')",
+      "validate(validateDeleteBusinessType)"
+    ],
+    "handler": "businessTypeController.deleteBusinessType",
+    "controller": "backend/src/modules/admin/controllers/businessType.controller.js:deleteBusinessType",
+    "source": "backend/src/modules/admin/routes/businessType.routes.js:28"
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/business-types/:id",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')",
+      "upload.single('icon')",
+      "optimizeImage",
+      "validate(validateUpdateBusinessType)"
+    ],
+    "handler": "businessTypeController.updateBusinessType",
+    "controller": "backend/src/modules/admin/controllers/businessType.controller.js:updateBusinessType",
+    "source": "backend/src/modules/admin/routes/businessType.routes.js:25"
+  },
+  {
+    "method": "DELETE",
+    "path": "/admin/contact-messages",
+    "middleware": [
+      "auth",
+      "roleMiddleware(roles.ADMIN)"
+    ],
+    "handler": "contactController.deleteBulkContactMessages",
+    "controller": "backend/src/modules/common/controllers/contact.controller.js:deleteBulkContactMessages",
+    "source": "backend/src/modules/admin/routes/contactMessage.routes.js:29"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/contact-messages",
+    "middleware": [
+      "auth",
+      "roleMiddleware(roles.ADMIN)"
+    ],
+    "handler": "contactController.getContactMessages",
+    "controller": "backend/src/modules/common/controllers/contact.controller.js:getContactMessages",
+    "source": "backend/src/modules/admin/routes/contactMessage.routes.js:8"
+  },
+  {
+    "method": "DELETE",
+    "path": "/admin/contact-messages/:id",
+    "middleware": [
+      "auth",
+      "roleMiddleware(roles.ADMIN)"
+    ],
+    "handler": "contactController.deleteContactMessage",
+    "controller": "backend/src/modules/common/controllers/contact.controller.js:deleteContactMessage",
+    "source": "backend/src/modules/admin/routes/contactMessage.routes.js:22"
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/contact-messages/:id/read",
+    "middleware": [
+      "auth",
+      "roleMiddleware(roles.ADMIN)"
+    ],
+    "handler": "contactController.markMessageAsRead",
+    "controller": "backend/src/modules/common/controllers/contact.controller.js:markMessageAsRead",
+    "source": "backend/src/modules/admin/routes/contactMessage.routes.js:15"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/dashboard/stats",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')"
+    ],
+    "handler": "dashboardController.getStats",
+    "controller": "backend/src/modules/admin/controllers/dashboard.controller.js:getStats",
+    "source": "backend/src/modules/admin/routes/dashboard.routes.js:10"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/faqs",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')",
+      "validate(validateGetFaqs)"
+    ],
+    "handler": "faqController.getFaqs",
+    "controller": "backend/src/modules/admin/controllers/faq.controller.js:getFaqs",
+    "source": "backend/src/modules/admin/routes/faq.routes.js:18"
+  },
+  {
+    "method": "POST",
+    "path": "/admin/faqs",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')",
+      "validate(validateCreateFaq)"
+    ],
+    "handler": "faqController.createFaq",
+    "controller": "backend/src/modules/admin/controllers/faq.controller.js:createFaq",
+    "source": "backend/src/modules/admin/routes/faq.routes.js:21"
+  },
+  {
+    "method": "DELETE",
+    "path": "/admin/faqs/:id",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')",
+      "validate(validateDeleteFaq)"
+    ],
+    "handler": "faqController.deleteFaq",
+    "controller": "backend/src/modules/admin/controllers/faq.controller.js:deleteFaq",
+    "source": "backend/src/modules/admin/routes/faq.routes.js:27"
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/faqs/:id",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')",
+      "validate(validateUpdateFaq)"
+    ],
+    "handler": "faqController.updateFaq",
+    "controller": "backend/src/modules/admin/controllers/faq.controller.js:updateFaq",
+    "source": "backend/src/modules/admin/routes/faq.routes.js:24"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/listing-types",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')"
+    ],
+    "handler": "listingTypeController.getListingTypes",
+    "controller": "backend/src/modules/admin/controllers/listingType.controller.js:getListingTypes",
+    "source": "backend/src/modules/admin/routes/listingType.routes.js:20"
+  },
+  {
+    "method": "POST",
+    "path": "/admin/listing-types",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')",
+      "upload.single('icon')",
+      "optimizeImage",
+      "validate(validateCreateListingType)"
+    ],
+    "handler": "listingTypeController.createListingType",
+    "controller": "backend/src/modules/admin/controllers/listingType.controller.js:createListingType",
+    "source": "backend/src/modules/admin/routes/listingType.routes.js:26"
+  },
+  {
+    "method": "DELETE",
+    "path": "/admin/listing-types/:id",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')",
+      "validate(validateDeleteListingType)"
+    ],
+    "handler": "listingTypeController.deleteListingType",
+    "controller": "backend/src/modules/admin/controllers/listingType.controller.js:deleteListingType",
+    "source": "backend/src/modules/admin/routes/listingType.routes.js:44"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/listing-types/:id",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')",
+      "validate(validateGetListingTypeById)"
+    ],
+    "handler": "listingTypeController.getListingTypeById",
+    "controller": "backend/src/modules/admin/controllers/listingType.controller.js:getListingTypeById",
+    "source": "backend/src/modules/admin/routes/listingType.routes.js:23"
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/listing-types/:id",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')",
+      "upload.single('icon')",
+      "optimizeImage",
+      "validate(validateUpdateListingType)"
+    ],
+    "handler": "listingTypeController.updateListingType",
+    "controller": "backend/src/modules/admin/controllers/listingType.controller.js:updateListingType",
+    "source": "backend/src/modules/admin/routes/listingType.routes.js:35"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/listings",
+    "middleware": [
+      "protect",
+      "restrictTo('admin')"
+    ],
+    "handler": "adminListingController.getListings",
+    "controller": "backend/src/modules/admin/controllers/listing.controller.js:getListings",
+    "source": "backend/src/modules/admin/routes/listing.routes.js:25"
+  },
+  {
+    "method": "POST",
+    "path": "/admin/listings",
+    "middleware": [
+      "protect",
+      "restrictTo('admin')",
+      "upload.fields([{ name: 'images', maxCount: 20 }, { name: 'authority_document', maxCount: 1 }])",
+      "optimizeImage",
+      "validate(validateCreateListing)"
+    ],
+    "handler": "adminListingController.createListing",
+    "controller": "backend/src/modules/admin/controllers/listing.controller.js:createListing",
+    "source": "backend/src/modules/admin/routes/listing.routes.js:16"
+  },
+  {
+    "method": "DELETE",
+    "path": "/admin/listings/:id",
+    "middleware": [
+      "protect",
+      "restrictTo('admin')"
+    ],
+    "handler": "adminListingController.deleteListing",
+    "controller": "backend/src/modules/admin/controllers/listing.controller.js:deleteListing",
+    "source": "backend/src/modules/admin/routes/listing.routes.js:34"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/listings/:id",
+    "middleware": [
+      "protect",
+      "restrictTo('admin')"
+    ],
+    "handler": "adminListingController.getListingDetails",
+    "controller": "backend/src/modules/admin/controllers/listing.controller.js:getListingDetails",
+    "source": "backend/src/modules/admin/routes/listing.routes.js:28"
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/listings/:id/approve",
+    "middleware": [
+      "protect",
+      "restrictTo('admin')"
+    ],
+    "handler": "adminListingController.approveListing",
+    "controller": "backend/src/modules/admin/controllers/listing.controller.js:approveListing",
+    "source": "backend/src/modules/admin/routes/listing.routes.js:31"
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/listings/:id/featured",
+    "middleware": [
+      "protect",
+      "restrictTo('admin')"
+    ],
+    "handler": "adminListingController.toggleFeatured",
+    "controller": "backend/src/modules/admin/controllers/listing.controller.js:toggleFeatured",
+    "source": "backend/src/modules/admin/routes/listing.routes.js:29"
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/listings/:id/reject",
+    "middleware": [
+      "protect",
+      "restrictTo('admin')"
+    ],
+    "handler": "adminListingController.rejectListing",
+    "controller": "backend/src/modules/admin/controllers/listing.controller.js:rejectListing",
+    "source": "backend/src/modules/admin/routes/listing.routes.js:32"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/listings/:id/sale-documents",
+    "middleware": [
+      "protect",
+      "restrictTo('admin')"
+    ],
+    "handler": "adminListingController.getSaleDocuments",
+    "controller": "backend/src/modules/admin/controllers/listing.controller.js:getSaleDocuments",
+    "source": "backend/src/modules/admin/routes/listing.routes.js:26"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/listings/:id/sale-documents/:documentId",
+    "middleware": [
+      "protect",
+      "restrictTo('admin')"
+    ],
+    "handler": "adminListingController.getSaleDocument",
+    "controller": "backend/src/modules/admin/controllers/listing.controller.js:getSaleDocument",
+    "source": "backend/src/modules/admin/routes/listing.routes.js:27"
+  },
+  {
+    "method": "PATCH",
+    "path": "/admin/listings/:id/sale-visibility",
+    "middleware": [
+      "protect",
+      "restrictTo('admin')"
+    ],
+    "handler": "adminListingController.setSaleVisibility",
+    "controller": "backend/src/modules/admin/controllers/listing.controller.js:setSaleVisibility",
+    "source": "backend/src/modules/admin/routes/listing.routes.js:33"
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/listings/:id/trending",
+    "middleware": [
+      "protect",
+      "restrictTo('admin')"
+    ],
+    "handler": "adminListingController.toggleTrending",
+    "controller": "backend/src/modules/admin/controllers/listing.controller.js:toggleTrending",
+    "source": "backend/src/modules/admin/routes/listing.routes.js:30"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/listings/stats",
+    "middleware": [
+      "protect",
+      "restrictTo('admin')"
+    ],
+    "handler": "adminListingController.getListingStats",
+    "controller": "backend/src/modules/admin/controllers/listing.controller.js:getListingStats",
+    "source": "backend/src/modules/admin/routes/listing.routes.js:24"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/notifications",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')"
+    ],
+    "handler": "notificationController.getNotifications",
+    "controller": "backend/src/modules/admin/controllers/notification.controller.js:getNotifications",
+    "source": "backend/src/modules/admin/routes/notification.routes.js:10"
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/notifications/:id/read",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')"
+    ],
+    "handler": "notificationController.markAsRead",
+    "controller": "backend/src/modules/admin/controllers/notification.controller.js:markAsRead",
+    "source": "backend/src/modules/admin/routes/notification.routes.js:12"
+  },
+  {
+    "method": "DELETE",
+    "path": "/admin/notifications/clear",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')"
+    ],
+    "handler": "notificationController.clearAll",
+    "controller": "backend/src/modules/admin/controllers/notification.controller.js:clearAll",
+    "source": "backend/src/modules/admin/routes/notification.routes.js:13"
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/notifications/read-all",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')"
+    ],
+    "handler": "notificationController.markAllAsRead",
+    "controller": "backend/src/modules/admin/controllers/notification.controller.js:markAllAsRead",
+    "source": "backend/src/modules/admin/routes/notification.routes.js:11"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/onboardings",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')",
+      "validate(getAllOnboardingsValidator)"
+    ],
+    "handler": "onboardingController.getAllOnboardings",
+    "controller": "backend/src/modules/admin/controllers/onboarding.controller.js:getAllOnboardings",
+    "source": "backend/src/modules/admin/routes/onboarding.routes.js:12"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/onboardings/:id",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')",
+      "validate(getOnboardingByIdValidator)"
+    ],
+    "handler": "onboardingController.getOnboardingById",
+    "controller": "backend/src/modules/admin/controllers/onboarding.controller.js:getOnboardingById",
+    "source": "backend/src/modules/admin/routes/onboarding.routes.js:14"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/onboardings/:id/documents/:field",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')",
+      "validate(getOnboardingByIdValidator)"
+    ],
+    "handler": "onboardingController.getPrivateDocument",
+    "controller": "backend/src/modules/admin/controllers/onboarding.controller.js:getPrivateDocument",
+    "source": "backend/src/modules/admin/routes/onboarding.routes.js:13"
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/onboardings/:id/status",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')",
+      "validate([...getOnboardingByIdValidator, ...updateOnboardingStatusValidator])"
+    ],
+    "handler": "onboardingController.updateOnboardingStatus",
+    "controller": "backend/src/modules/admin/controllers/onboarding.controller.js:updateOnboardingStatus",
+    "source": "backend/src/modules/admin/routes/onboarding.routes.js:15"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/payment-config",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware(roles.ADMIN)"
+    ],
+    "handler": "paymentConfigController.getConfig",
+    "controller": "backend/src/modules/admin/controllers/paymentConfig.controller.js:getConfig",
+    "source": "backend/src/modules/admin/routes/paymentConfig.routes.js:10"
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/payment-config",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware(roles.ADMIN)"
+    ],
+    "handler": "paymentConfigController.updateConfig",
+    "controller": "backend/src/modules/admin/controllers/paymentConfig.controller.js:updateConfig",
+    "source": "backend/src/modules/admin/routes/paymentConfig.routes.js:11"
+  },
+  {
+    "method": "POST",
+    "path": "/admin/payment-config/verify/campay",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware(roles.ADMIN)"
+    ],
+    "handler": "paymentConfigController.verifyCampay",
+    "controller": "backend/src/modules/admin/controllers/paymentConfig.controller.js:verifyCampay",
+    "source": "backend/src/modules/admin/routes/paymentConfig.routes.js:15"
+  },
+  {
+    "method": "POST",
+    "path": "/admin/payment-config/verify/mtn",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware(roles.ADMIN)"
+    ],
+    "handler": "paymentConfigController.verifyMtn",
+    "controller": "backend/src/modules/admin/controllers/paymentConfig.controller.js:verifyMtn",
+    "source": "backend/src/modules/admin/routes/paymentConfig.routes.js:13"
+  },
+  {
+    "method": "POST",
+    "path": "/admin/payment-config/verify/orange-pay",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware(roles.ADMIN)"
+    ],
+    "handler": "paymentConfigController.verifyOrangePay",
+    "controller": "backend/src/modules/admin/controllers/paymentConfig.controller.js:verifyOrangePay",
+    "source": "backend/src/modules/admin/routes/paymentConfig.routes.js:14"
+  },
+  {
+    "method": "POST",
+    "path": "/admin/payment-config/verify/stripe",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware(roles.ADMIN)"
+    ],
+    "handler": "paymentConfigController.verifyStripe",
+    "controller": "backend/src/modules/admin/controllers/paymentConfig.controller.js:verifyStripe",
+    "source": "backend/src/modules/admin/routes/paymentConfig.routes.js:12"
+  },
+  {
+    "method": "POST",
+    "path": "/admin/privacy-policies",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware(roles.ADMIN)",
+      "validate(validateCreatePolicy)"
+    ],
+    "handler": "createNewVersion",
+    "source": "backend/src/modules/admin/routes/privacyPolicy.routes.js:15"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/privacy-policies/:type",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware(roles.ADMIN)",
+      "validate(validateGetHistory)"
+    ],
+    "handler": "getHistory",
+    "source": "backend/src/modules/admin/routes/privacyPolicy.routes.js:12"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/profile/me",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')"
+    ],
+    "handler": "profileController.getAdminProfile",
+    "controller": "backend/src/modules/admin/controllers/profile.controller.js:getAdminProfile",
+    "source": "backend/src/modules/admin/routes/profile.routes.js:10"
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/profile/me",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')"
+    ],
+    "handler": "profileController.updateAdminProfile",
+    "controller": "backend/src/modules/admin/controllers/profile.controller.js:updateAdminProfile",
+    "source": "backend/src/modules/admin/routes/profile.routes.js:11"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/property-types",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')"
+    ],
+    "handler": "propertyTypeController.getPropertyTypes",
+    "controller": "backend/src/modules/admin/controllers/propertyType.controller.js:getPropertyTypes",
+    "source": "backend/src/modules/admin/routes/propertyType.routes.js:20"
+  },
+  {
+    "method": "POST",
+    "path": "/admin/property-types",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')",
+      "upload.single('icon')",
+      "optimizeImage",
+      "validate(validateCreatePropertyType)"
+    ],
+    "handler": "propertyTypeController.createPropertyType",
+    "controller": "backend/src/modules/admin/controllers/propertyType.controller.js:createPropertyType",
+    "source": "backend/src/modules/admin/routes/propertyType.routes.js:26"
+  },
+  {
+    "method": "DELETE",
+    "path": "/admin/property-types/:id",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')",
+      "validate(validateDeletePropertyType)"
+    ],
+    "handler": "propertyTypeController.deletePropertyType",
+    "controller": "backend/src/modules/admin/controllers/propertyType.controller.js:deletePropertyType",
+    "source": "backend/src/modules/admin/routes/propertyType.routes.js:44"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/property-types/:id",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')",
+      "validate(validateGetPropertyTypeById)"
+    ],
+    "handler": "propertyTypeController.getPropertyTypeById",
+    "controller": "backend/src/modules/admin/controllers/propertyType.controller.js:getPropertyTypeById",
+    "source": "backend/src/modules/admin/routes/propertyType.routes.js:23"
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/property-types/:id",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')",
+      "upload.single('icon')",
+      "optimizeImage",
+      "validate(validateUpdatePropertyType)"
+    ],
+    "handler": "propertyTypeController.updatePropertyType",
+    "controller": "backend/src/modules/admin/controllers/propertyType.controller.js:updatePropertyType",
+    "source": "backend/src/modules/admin/routes/propertyType.routes.js:35"
+  },
+  {
+    "method": "DELETE",
+    "path": "/admin/recent-activities",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')"
+    ],
+    "handler": "recentActivityController.clearAllActivities",
+    "controller": "backend/src/modules/admin/controllers/recentActivity.controller.js:clearAllActivities",
+    "source": "backend/src/modules/admin/routes/recentActivity.routes.js:10"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/recent-activities",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')"
+    ],
+    "handler": "recentActivityController.getRecentActivities",
+    "controller": "backend/src/modules/admin/controllers/recentActivity.controller.js:getRecentActivities",
+    "source": "backend/src/modules/admin/routes/recentActivity.routes.js:9"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/sale-reports",
+    "middleware": [
+      "protect",
+      "role('admin')"
+    ],
+    "handler": "asyncHandler(async (req, res) => { const where = ['open', 'reviewed', 'dismissed'].includes(req.query.status) ? { status: req.query.status } : {}; if (req.query.listingKind) { if (!['sale', 'rent', 'short_stay', 'long_stay'].includes(req.query.listingKind)) throw new ApiError(400, 'Invalid listing type'); where['$listing.purpose$'] = req.query.listingKind === 'sale' ? 'sale' : 'rent'; if (['short_stay', 'long_stay'].includes(req.query.listingKind)) where['$listing.stayType$'] = req.query.listingKind; } if (req.query.propertyTypeId) { const propertyTypeId = Number(req.query.propertyTypeId); if (!Number.isSafeInteger(propertyTypeId) || propertyTypeId < 1) throw new ApiError(400, 'Invalid property type'); where['$listing.propertyTypeId$'] = propertyTypeId; } const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : ''; if (search) { const pattern = `%${search}%`; where[Op.or] = [ { reason: { [Op.like]: pattern } }, { details: { [Op.like]: pattern } }, { '$listing.title$': { [Op.like]: pattern } }, { '$listing.listingId$': { [Op.like]: pattern } }, { '$reporter.name$': { [Op.like]: pattern } }, ]; } const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1); const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 20)); const direction = req.query.sort === 'oldest' ? 'ASC' : 'DESC'; const result = await SaleListingReport.findAndCountAll({ where, include: [{ association: 'listing', attributes: ['id', 'listingId', 'title', 'purpose', 'isActive'] }, { association: 'reporter', attributes: ['id', 'name'] }], order: [['createdAt', direction], ['id', direction]], limit, offset: (page - 1) * limit, subQuery: false }); res.json({ success: true, data: { items: result.rows, totalItems: result.count, page, limit } }); })",
+    "source": "backend/src/modules/admin/routes/saleReport.routes.js:11"
+  },
+  {
+    "method": "PATCH",
+    "path": "/admin/sale-reports/:id",
+    "middleware": [
+      "protect",
+      "role('admin')"
+    ],
+    "handler": "asyncHandler(async (req, res) => { if (!['reviewed', 'dismissed'].includes(req.body.status)) throw new ApiError(400, 'Invalid report status'); const report = await SaleListingReport.findByPk(req.params.id); if (!report) throw new ApiError(404, 'Report not found'); await report.update({ status: req.body.status }); res.json({ success: true, data: report }); })",
+    "source": "backend/src/modules/admin/routes/saleReport.routes.js:40"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/social-links",
+    "middleware": [
+      "auth",
+      "roleMiddleware(roles.ADMIN)"
+    ],
+    "handler": "socialLinkController.getSocialLinks",
+    "controller": "backend/src/modules/admin/controllers/socialLink.controller.js:getSocialLinks",
+    "source": "backend/src/modules/admin/routes/socialLink.routes.js:8"
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/social-links",
+    "middleware": [
+      "auth",
+      "roleMiddleware(roles.ADMIN)"
+    ],
+    "handler": "socialLinkController.updateSocialLinks",
+    "controller": "backend/src/modules/admin/controllers/socialLink.controller.js:updateSocialLinks",
+    "source": "backend/src/modules/admin/routes/socialLink.routes.js:9"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/subscriptions",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware(roles.ADMIN)"
+    ],
+    "handler": "subscriptionController.getAllPlans",
+    "controller": "backend/src/modules/admin/controllers/subscription.controller.js:getAllPlans",
+    "source": "backend/src/modules/admin/routes/subscription.routes.js:11"
+  },
+  {
+    "method": "POST",
+    "path": "/admin/subscriptions",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware(roles.ADMIN)"
+    ],
+    "handler": "subscriptionController.createPlan",
+    "controller": "backend/src/modules/admin/controllers/subscription.controller.js:createPlan",
+    "source": "backend/src/modules/admin/routes/subscription.routes.js:12"
+  },
+  {
+    "method": "DELETE",
+    "path": "/admin/subscriptions/:id",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware(roles.ADMIN)"
+    ],
+    "handler": "subscriptionController.deletePlan",
+    "controller": "backend/src/modules/admin/controllers/subscription.controller.js:deletePlan",
+    "source": "backend/src/modules/admin/routes/subscription.routes.js:14"
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/subscriptions/:id",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware(roles.ADMIN)"
+    ],
+    "handler": "subscriptionController.updatePlan",
+    "controller": "backend/src/modules/admin/controllers/subscription.controller.js:updatePlan",
+    "source": "backend/src/modules/admin/routes/subscription.routes.js:13"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/subscriptions/stats",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware(roles.ADMIN)"
+    ],
+    "handler": "subscriptionController.getStats",
+    "controller": "backend/src/modules/admin/controllers/subscription.controller.js:getStats",
+    "source": "backend/src/modules/admin/routes/subscription.routes.js:17"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/subscriptions/transactions",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware(roles.ADMIN)"
+    ],
+    "handler": "subscriptionController.getAllTransactions",
+    "controller": "backend/src/modules/admin/controllers/subscription.controller.js:getAllTransactions",
+    "source": "backend/src/modules/admin/routes/subscription.routes.js:20"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/subscriptions/transactions/:id",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware(roles.ADMIN)"
+    ],
+    "handler": "subscriptionController.getTransactionById",
+    "controller": "backend/src/modules/admin/controllers/subscription.controller.js:getTransactionById",
+    "source": "backend/src/modules/admin/routes/subscription.routes.js:21"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/subscriptions/user-subscriptions",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware(roles.ADMIN)"
+    ],
+    "handler": "subscriptionController.getAllUserSubscriptions",
+    "controller": "backend/src/modules/admin/controllers/subscription.controller.js:getAllUserSubscriptions",
+    "source": "backend/src/modules/admin/routes/subscription.routes.js:24"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/support-contacts",
+    "middleware": [
+      "auth",
+      "roleMiddleware(roles.ADMIN)"
+    ],
+    "handler": "supportContactController.getSupportContacts",
+    "controller": "backend/src/modules/admin/controllers/supportContact.controller.js:getSupportContacts",
+    "source": "backend/src/modules/admin/routes/supportContact.routes.js:14"
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/support-contacts",
+    "middleware": [
+      "auth",
+      "roleMiddleware(roles.ADMIN)",
+      "validate(validateSupportContacts)"
+    ],
+    "handler": "supportContactController.updateSupportContacts",
+    "controller": "backend/src/modules/admin/controllers/supportContact.controller.js:updateSupportContacts",
+    "source": "backend/src/modules/admin/routes/supportContact.routes.js:21"
+  },
+  {
+    "method": "POST",
+    "path": "/admin/terms-conditions",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware(roles.ADMIN)",
+      "validate(validateCreateTerms)"
+    ],
+    "handler": "createNewVersion",
+    "source": "backend/src/modules/admin/routes/termsCondition.routes.js:15"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/terms-conditions/:type",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware(roles.ADMIN)",
+      "validate(validateGetHistory)"
+    ],
+    "handler": "getHistory",
+    "source": "backend/src/modules/admin/routes/termsCondition.routes.js:12"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/users",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')"
+    ],
+    "handler": "userController.getUsers",
+    "controller": "backend/src/modules/admin/controllers/user.controller.js:getUsers",
+    "source": "backend/src/modules/admin/routes/user.routes.js:13"
+  },
+  {
+    "method": "POST",
+    "path": "/admin/users",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')",
+      "upload.single('profile_pic')",
+      "optimizeImage"
+    ],
+    "handler": "userController.createUser",
+    "controller": "backend/src/modules/admin/controllers/user.controller.js:createUser",
+    "source": "backend/src/modules/admin/routes/user.routes.js:15"
+  },
+  {
+    "method": "DELETE",
+    "path": "/admin/users/:id",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')"
+    ],
+    "handler": "userController.deleteUser",
+    "controller": "backend/src/modules/admin/controllers/user.controller.js:deleteUser",
+    "source": "backend/src/modules/admin/routes/user.routes.js:18"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/users/:id",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')"
+    ],
+    "handler": "userController.getUser",
+    "controller": "backend/src/modules/admin/controllers/user.controller.js:getUser",
+    "source": "backend/src/modules/admin/routes/user.routes.js:14"
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/users/:id",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')",
+      "upload.single('profile_pic')",
+      "optimizeImage"
+    ],
+    "handler": "userController.updateUser",
+    "controller": "backend/src/modules/admin/controllers/user.controller.js:updateUser",
+    "source": "backend/src/modules/admin/routes/user.routes.js:16"
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/users/:id/reset-password",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('admin')"
+    ],
+    "handler": "userController.resetPassword",
+    "controller": "backend/src/modules/admin/controllers/user.controller.js:resetPassword",
+    "source": "backend/src/modules/admin/routes/user.routes.js:17"
+  },
+  {
+    "method": "POST",
+    "path": "/auth/fcm-token",
+    "middleware": [
+      "authMiddleware",
+      "validate(require('./auth.validator').saveFcmTokenValidator)"
+    ],
+    "handler": "authController.saveFcmToken",
+    "controller": "backend/src/modules/auth/auth.controller.js:saveFcmToken",
+    "source": "backend/src/modules/auth/auth.routes.js:44"
+  },
+  {
+    "method": "POST",
+    "path": "/auth/forgot-password",
+    "middleware": [
+      "validate(forgotPasswordValidator)"
+    ],
+    "handler": "authController.forgotPassword",
+    "controller": "backend/src/modules/auth/auth.controller.js:forgotPassword",
+    "source": "backend/src/modules/auth/auth.routes.js:27"
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "middleware": [
+      "validate(loginValidator)"
+    ],
+    "handler": "authController.login",
+    "controller": "backend/src/modules/auth/auth.controller.js:login",
+    "source": "backend/src/modules/auth/auth.routes.js:22"
+  },
+  {
+    "method": "POST",
+    "path": "/auth/logout",
+    "middleware": [],
+    "handler": "authController.logout",
+    "controller": "backend/src/modules/auth/auth.controller.js:logout",
+    "source": "backend/src/modules/auth/auth.routes.js:23"
+  },
+  {
+    "method": "DELETE",
+    "path": "/auth/me",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "authController.deleteProfile",
+    "controller": "backend/src/modules/auth/auth.controller.js:deleteProfile",
+    "source": "backend/src/modules/auth/auth.routes.js:35"
+  },
+  {
+    "method": "GET",
+    "path": "/auth/me",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "authController.getProfile",
+    "controller": "backend/src/modules/auth/auth.controller.js:getProfile",
+    "source": "backend/src/modules/auth/auth.routes.js:33"
+  },
+  {
+    "method": "PUT",
+    "path": "/auth/me",
+    "middleware": [
+      "authMiddleware",
+      "upload.single('profile_pic')",
+      "optimizeImage",
+      "validate(updateProfileValidator)"
+    ],
+    "handler": "authController.updateProfile",
+    "controller": "backend/src/modules/auth/auth.controller.js:updateProfile",
+    "source": "backend/src/modules/auth/auth.routes.js:34"
+  },
+  {
+    "method": "POST",
+    "path": "/auth/me/change-email/request",
+    "middleware": [
+      "authMiddleware",
+      "validate(requestEmailChangeValidator)"
+    ],
+    "handler": "authController.requestEmailChange",
+    "controller": "backend/src/modules/auth/auth.controller.js:requestEmailChange",
+    "source": "backend/src/modules/auth/auth.routes.js:39"
+  },
+  {
+    "method": "POST",
+    "path": "/auth/me/change-email/resend",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "authController.resendEmailChangeOtp",
+    "controller": "backend/src/modules/auth/auth.controller.js:resendEmailChangeOtp",
+    "source": "backend/src/modules/auth/auth.routes.js:40"
+  },
+  {
+    "method": "POST",
+    "path": "/auth/me/change-email/verify",
+    "middleware": [
+      "authMiddleware",
+      "validate(verifyEmailChangeValidator)"
+    ],
+    "handler": "authController.verifyEmailChange",
+    "controller": "backend/src/modules/auth/auth.controller.js:verifyEmailChange",
+    "source": "backend/src/modules/auth/auth.routes.js:41"
+  },
+  {
+    "method": "DELETE",
+    "path": "/auth/me/profile-pic",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "authController.deleteProfilePic",
+    "controller": "backend/src/modules/auth/auth.controller.js:deleteProfilePic",
+    "source": "backend/src/modules/auth/auth.routes.js:36"
+  },
+  {
+    "method": "POST",
+    "path": "/auth/register",
+    "middleware": [
+      "validate(registerValidator)"
+    ],
+    "handler": "authController.register",
+    "controller": "backend/src/modules/auth/auth.controller.js:register",
+    "source": "backend/src/modules/auth/auth.routes.js:21"
+  },
+  {
+    "method": "POST",
+    "path": "/auth/resend-otp",
+    "middleware": [
+      "validate(forgotPasswordValidator)"
+    ],
+    "handler": "authController.resendOtp",
+    "controller": "backend/src/modules/auth/auth.controller.js:resendOtp",
+    "source": "backend/src/modules/auth/auth.routes.js:28"
+  },
+  {
+    "method": "POST",
+    "path": "/auth/reset-password",
+    "middleware": [
+      "validate(resetPasswordValidator)"
+    ],
+    "handler": "authController.resetPassword",
+    "controller": "backend/src/modules/auth/auth.controller.js:resetPassword",
+    "source": "backend/src/modules/auth/auth.routes.js:30"
+  },
+  {
+    "method": "POST",
+    "path": "/auth/users/:id/views",
+    "middleware": [],
+    "handler": "authController.incrementViewsCount",
+    "controller": "backend/src/modules/auth/auth.controller.js:incrementViewsCount",
+    "source": "backend/src/modules/auth/auth.routes.js:24"
+  },
+  {
+    "method": "POST",
+    "path": "/auth/verify-otp",
+    "middleware": [
+      "validate(verifyOtpValidator)"
+    ],
+    "handler": "authController.verifyOtp",
+    "controller": "backend/src/modules/auth/auth.controller.js:verifyOtp",
+    "source": "backend/src/modules/auth/auth.routes.js:29"
+  },
+  {
+    "method": "GET",
+    "path": "/common/config",
+    "middleware": [],
+    "handler": "asyncHandler(async (req, res) => { const config = await PaymentConfig.findOne(); return successResponse( res, { stripePublicKey: config?.stripePublicKey || null, publishableKey: config?.stripePublicKey || null, // Alias for Flutter / React Native Stripe SDK }, 'Stripe publishable key fetched successfully', 200 ); })",
+    "source": "backend/src/modules/common/routes/stripeKey.routes.js:8"
+  },
+  {
+    "method": "POST",
+    "path": "/common/contact",
+    "middleware": [],
+    "handler": "contactController.submitContactMessage",
+    "controller": "backend/src/modules/common/controllers/contact.controller.js:submitContactMessage",
+    "source": "backend/src/modules/common/routes/contact.routes.js:6"
+  },
+  {
+    "method": "GET",
+    "path": "/common/favorites",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "favoriteController.getFavorites",
+    "controller": "backend/src/modules/common/controllers/favorite.controller.js:getFavorites",
+    "source": "backend/src/modules/common/routes/favorite.routes.js:17"
+  },
+  {
+    "method": "POST",
+    "path": "/common/favorites",
+    "middleware": [
+      "authMiddleware",
+      "validate(validateToggleFavorite)"
+    ],
+    "handler": "favoriteController.toggleFavorite",
+    "controller": "backend/src/modules/common/controllers/favorite.controller.js:toggleFavorite",
+    "source": "backend/src/modules/common/routes/favorite.routes.js:13"
+  },
+  {
+    "method": "GET",
+    "path": "/common/favorites/ids",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "favoriteController.getFavoriteIds",
+    "controller": "backend/src/modules/common/controllers/favorite.controller.js:getFavoriteIds",
+    "source": "backend/src/modules/common/routes/favorite.routes.js:16"
+  },
+  {
+    "method": "GET",
+    "path": "/common/notifications",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "notificationController.getMyNotifications",
+    "controller": "backend/src/modules/common/controllers/notification.controller.js:getMyNotifications",
+    "source": "backend/src/modules/common/routes/notification.routes.js:9"
+  },
+  {
+    "method": "DELETE",
+    "path": "/common/notifications/:id",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "notificationController.deleteNotification",
+    "controller": "backend/src/modules/common/controllers/notification.controller.js:deleteNotification",
+    "source": "backend/src/modules/common/routes/notification.routes.js:32"
+  },
+  {
+    "method": "PATCH",
+    "path": "/common/notifications/:id/read",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "notificationController.markAsRead",
+    "controller": "backend/src/modules/common/controllers/notification.controller.js:markAsRead",
+    "source": "backend/src/modules/common/routes/notification.routes.js:18"
+  },
+  {
+    "method": "PUT",
+    "path": "/common/notifications/:id/read",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "notificationController.markAsRead",
+    "controller": "backend/src/modules/common/controllers/notification.controller.js:markAsRead",
+    "source": "backend/src/modules/common/routes/notification.routes.js:25"
+  },
+  {
+    "method": "DELETE",
+    "path": "/common/notifications/all",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "notificationController.deleteAllNotifications",
+    "controller": "backend/src/modules/common/controllers/notification.controller.js:deleteAllNotifications",
+    "source": "backend/src/modules/common/routes/notification.routes.js:29"
+  },
+  {
+    "method": "PATCH",
+    "path": "/common/notifications/read-all",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "notificationController.markAllAsRead",
+    "controller": "backend/src/modules/common/controllers/notification.controller.js:markAllAsRead",
+    "source": "backend/src/modules/common/routes/notification.routes.js:15"
+  },
+  {
+    "method": "PUT",
+    "path": "/common/notifications/read-all",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "notificationController.markAllAsRead",
+    "controller": "backend/src/modules/common/controllers/notification.controller.js:markAllAsRead",
+    "source": "backend/src/modules/common/routes/notification.routes.js:22"
+  },
+  {
+    "method": "GET",
+    "path": "/common/notifications/unread-count",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "notificationController.getUnreadCount",
+    "controller": "backend/src/modules/common/controllers/notification.controller.js:getUnreadCount",
+    "source": "backend/src/modules/common/routes/notification.routes.js:12"
+  },
+  {
+    "method": "GET",
+    "path": "/common/payments/config",
+    "middleware": [],
+    "handler": "asyncHandler(async (req, res) => { const config = await PaymentConfig.findOne(); return successResponse( res, { stripePublicKey: config?.stripePublicKey || null, publishableKey: config?.stripePublicKey || null, // Alias for Flutter / React Native Stripe SDK }, 'Stripe publishable key fetched successfully', 200 ); })",
+    "source": "backend/src/modules/common/routes/stripeKey.routes.js:8"
+  },
+  {
+    "method": "GET",
+    "path": "/common/payments/stripe-key",
+    "middleware": [],
+    "handler": "asyncHandler(async (req, res) => { const config = await PaymentConfig.findOne(); return successResponse( res, { stripePublicKey: config?.stripePublicKey || null, publishableKey: config?.stripePublicKey || null, // Alias for Flutter / React Native Stripe SDK }, 'Stripe publishable key fetched successfully', 200 ); })",
+    "source": "backend/src/modules/common/routes/stripeKey.routes.js:8"
+  },
+  {
+    "method": "GET",
+    "path": "/common/public-listing/:listingId",
+    "middleware": [
+      "optionalAuthMiddleware"
+    ],
+    "handler": "publicListingController.getPublicListing",
+    "controller": "backend/src/modules/common/controllers/publicListing.controller.js:getPublicListing",
+    "source": "backend/src/modules/common/routes/publicListing.routes.js:9"
+  },
+  {
+    "method": "POST",
+    "path": "/common/sale-reports",
+    "middleware": [
+      "protect"
+    ],
+    "handler": "asyncHandler(async (req, res) => { const { listingId, reason, details } = req.body; if (typeof reason !== 'string' || !reason.trim() || reason.length > 255 || (details != null && (typeof details !== 'string' || details.length > 5000))) throw new ApiError(400, 'A valid report reason is required'); const listing = await Listing.findOne({ where: { listingId, purpose: 'sale', status: 'approved', isActive: true, isArchived: false } }); if (!listing) throw new ApiError(404, 'Sale listing not found'); if (listing.userId === req.user.id) throw new ApiError(400, 'You cannot report your own listing'); const report = await SaleListingReport.create({ listingId: listing.id, reporterId: req.user.id, reason: reason.trim(), details: details?.trim() || null }); res.status(201).json({ success: true, data: { id: report.id } }); })",
+    "source": "backend/src/modules/common/routes/saleReport.routes.js:9"
+  },
+  {
+    "method": "GET",
+    "path": "/common/settings",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "appSettingController.getSettings",
+    "controller": "backend/src/modules/common/controllers/appSetting.controller.js:getSettings",
+    "source": "backend/src/modules/common/routes/appSetting.routes.js:12"
+  },
+  {
+    "method": "PATCH",
+    "path": "/common/settings/toggle",
+    "middleware": [
+      "authMiddleware",
+      "validate(validateToggleSetting)"
+    ],
+    "handler": "appSettingController.toggleSetting",
+    "controller": "backend/src/modules/common/controllers/appSetting.controller.js:toggleSetting",
+    "source": "backend/src/modules/common/routes/appSetting.routes.js:15"
+  },
+  {
+    "method": "GET",
+    "path": "/common/social-links",
+    "middleware": [],
+    "handler": "asyncHandler(async (req, res) => { let socialLinks = await SocialLink.findOne(); if (!socialLinks) { socialLinks = {}; } return successResponse(res, socialLinks, 'Social links fetched', 200); })",
+    "source": "backend/src/modules/common/routes/socialLink.routes.js:8"
+  },
+  {
+    "method": "GET",
+    "path": "/common/stripe-key",
+    "middleware": [],
+    "handler": "asyncHandler(async (req, res) => { const config = await PaymentConfig.findOne(); return successResponse( res, { stripePublicKey: config?.stripePublicKey || null, publishableKey: config?.stripePublicKey || null, // Alias for Flutter / React Native Stripe SDK }, 'Stripe publishable key fetched successfully', 200 ); })",
+    "source": "backend/src/modules/common/routes/stripeKey.routes.js:8"
+  },
+  {
+    "method": "GET",
+    "path": "/common/subscriptions/active",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "subscriptionController.getMyActiveSubscription",
+    "controller": "backend/src/modules/common/controllers/subscription.controller.js:getMyActiveSubscription",
+    "source": "backend/src/modules/common/routes/subscription.routes.js:15"
+  },
+  {
+    "method": "GET",
+    "path": "/common/subscriptions/active-boosts",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "subscriptionController.getMyActiveBoosts",
+    "controller": "backend/src/modules/common/controllers/subscription.controller.js:getMyActiveBoosts",
+    "source": "backend/src/modules/common/routes/subscription.routes.js:16"
+  },
+  {
+    "method": "POST",
+    "path": "/common/subscriptions/create-intent",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "subscriptionController.createPaymentIntent",
+    "controller": "backend/src/modules/common/controllers/subscription.controller.js:createPaymentIntent",
+    "source": "backend/src/modules/common/routes/subscription.routes.js:12"
+  },
+  {
+    "method": "GET",
+    "path": "/common/subscriptions/history",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "subscriptionController.getMySubscriptionHistory",
+    "controller": "backend/src/modules/common/controllers/subscription.controller.js:getMySubscriptionHistory",
+    "source": "backend/src/modules/common/routes/subscription.routes.js:14"
+  },
+  {
+    "method": "GET",
+    "path": "/common/subscriptions/plans",
+    "middleware": [],
+    "handler": "subscriptionController.getAvailablePlans",
+    "controller": "backend/src/modules/common/controllers/subscription.controller.js:getAvailablePlans",
+    "source": "backend/src/modules/common/routes/subscription.routes.js:7"
+  },
+  {
+    "method": "POST",
+    "path": "/common/subscriptions/purchase",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "subscriptionController.purchasePlan",
+    "controller": "backend/src/modules/common/controllers/subscription.controller.js:purchasePlan",
+    "source": "backend/src/modules/common/routes/subscription.routes.js:13"
+  },
+  {
+    "method": "GET",
+    "path": "/common/support-contacts",
+    "middleware": [],
+    "handler": "supportContactController.getSupportContacts",
+    "controller": "backend/src/modules/admin/controllers/supportContact.controller.js:getSupportContacts",
+    "source": "backend/src/modules/common/routes/supportContact.routes.js:5"
+  },
+  {
+    "method": "GET",
+    "path": "/enquiries",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "enquiryController.getEnquiries",
+    "controller": "backend/src/modules/enquiry/enquiry.controller.js:getEnquiries",
+    "source": "backend/src/modules/enquiry/enquiry.routes.js:13"
+  },
+  {
+    "method": "POST",
+    "path": "/enquiries",
+    "middleware": [
+      "authMiddleware",
+      "upload.single('chat_attachment')"
+    ],
+    "handler": "enquiryController.createEnquiry",
+    "controller": "backend/src/modules/enquiry/enquiry.controller.js:createEnquiry",
+    "source": "backend/src/modules/enquiry/enquiry.routes.js:10"
+  },
+  {
+    "method": "GET",
+    "path": "/enquiries/:enquiryId/messages",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "enquiryController.getMessages",
+    "controller": "backend/src/modules/enquiry/enquiry.controller.js:getMessages",
+    "source": "backend/src/modules/enquiry/enquiry.routes.js:15"
+  },
+  {
+    "method": "POST",
+    "path": "/enquiries/:enquiryId/messages",
+    "middleware": [
+      "authMiddleware",
+      "upload.single('chat_attachment')"
+    ],
+    "handler": "enquiryController.sendMessage",
+    "controller": "backend/src/modules/enquiry/enquiry.controller.js:sendMessage",
+    "source": "backend/src/modules/enquiry/enquiry.routes.js:17"
+  },
+  {
+    "method": "GET",
+    "path": "/enquiries/:enquiryId/messages/:messageId/attachment",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "enquiryController.getAttachment",
+    "controller": "backend/src/modules/enquiry/enquiry.controller.js:getAttachment",
+    "source": "backend/src/modules/enquiry/enquiry.routes.js:16"
+  },
+  {
+    "method": "PATCH",
+    "path": "/enquiries/:enquiryId/status",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "enquiryController.changeStatus",
+    "controller": "backend/src/modules/enquiry/enquiry.controller.js:changeStatus",
+    "source": "backend/src/modules/enquiry/enquiry.routes.js:18"
+  },
+  {
+    "method": "PUT",
+    "path": "/enquiries/:enquiryId/status",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "enquiryController.changeStatus",
+    "controller": "backend/src/modules/enquiry/enquiry.controller.js:changeStatus",
+    "source": "backend/src/modules/enquiry/enquiry.routes.js:19"
+  },
+  {
+    "method": "GET",
+    "path": "/enquiries/conversations",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "enquiryController.getConversations",
+    "controller": "backend/src/modules/enquiry/enquiry.controller.js:getConversations",
+    "source": "backend/src/modules/enquiry/enquiry.routes.js:12"
+  },
+  {
+    "method": "POST",
+    "path": "/enquiries/sale",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "enquiryController.openSaleConversation",
+    "controller": "backend/src/modules/enquiry/enquiry.controller.js:openSaleConversation",
+    "source": "backend/src/modules/enquiry/enquiry.routes.js:11"
+  },
+  {
+    "method": "GET",
+    "path": "/health",
+    "middleware": [],
+    "handler": "(req, res) => { res.status(200).json({ status: 'OK' }); }",
+    "source": "backend/src/routes/index.routes.js:10"
+  },
+  {
+    "method": "GET",
+    "path": "/landlord/amenities",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('landlord')"
+    ],
+    "handler": "amenitiesController.getAmenities",
+    "controller": "backend/src/modules/landlord/controllers/amenities.controller.js:getAmenities",
+    "source": "backend/src/modules/landlord/routes/amenities.routes.js:11"
+  },
+  {
+    "method": "GET",
+    "path": "/landlord/bookings",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('landlord')"
+    ],
+    "handler": "bookingController.getListingBookings",
+    "controller": "backend/src/modules/landlord/controllers/booking.controller.js:getListingBookings",
+    "source": "backend/src/modules/landlord/routes/booking.routes.js:12"
+  },
+  {
+    "method": "GET",
+    "path": "/landlord/business-types",
+    "middleware": [],
+    "handler": "businessTypeController.getBusinessTypes",
+    "controller": "backend/src/modules/landlord/controllers/businessType.controller.js:getBusinessTypes",
+    "source": "backend/src/modules/landlord/routes/businessType.routes.js:7"
+  },
+  {
+    "method": "GET",
+    "path": "/landlord/faqs",
+    "middleware": [],
+    "handler": "faqController.getLandlordFaqs",
+    "controller": "backend/src/modules/landlord/controllers/faq.controller.js:getLandlordFaqs",
+    "source": "backend/src/modules/landlord/routes/faq.routes.js:6"
+  },
+  {
+    "method": "GET",
+    "path": "/landlord/listing-types",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('landlord')"
+    ],
+    "handler": "listingTypeController.getListingTypes",
+    "controller": "backend/src/modules/landlord/controllers/listingType.controller.js:getListingTypes",
+    "source": "backend/src/modules/landlord/routes/listingType.routes.js:11"
+  },
+  {
+    "method": "GET",
+    "path": "/landlord/listings",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('landlord')"
+    ],
+    "handler": "listingController.getListings",
+    "controller": "backend/src/modules/landlord/controllers/listing.controller.js:getListings",
+    "source": "backend/src/modules/landlord/routes/listing.routes.js:23"
+  },
+  {
+    "method": "POST",
+    "path": "/landlord/listings",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('landlord')",
+      "upload.fields([{ name: 'images', maxCount: 20 }, { name: 'authority_document', maxCount: 1 }])",
+      "optimizeImage",
+      "validate(validateCreateListing)"
+    ],
+    "handler": "listingController.createListing",
+    "controller": "backend/src/modules/landlord/controllers/listing.controller.js:createListing",
+    "source": "backend/src/modules/landlord/routes/listing.routes.js:14"
+  },
+  {
+    "method": "GET",
+    "path": "/landlord/listings/:listingId",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('landlord')",
+      "validate(validateGetListing)"
+    ],
+    "handler": "listingController.getListing",
+    "controller": "backend/src/modules/landlord/controllers/listing.controller.js:getListing",
+    "source": "backend/src/modules/landlord/routes/listing.routes.js:29"
+  },
+  {
+    "method": "PATCH",
+    "path": "/landlord/listings/:listingId",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('landlord')",
+      "upload.fields([{ name: 'images', maxCount: 20 }, { name: 'authority_document', maxCount: 1 }])",
+      "optimizeImage",
+      "validate(validateUpdateListing)"
+    ],
+    "handler": "listingController.updateListing",
+    "controller": "backend/src/modules/landlord/controllers/listing.controller.js:updateListing",
+    "source": "backend/src/modules/landlord/routes/listing.routes.js:32"
+  },
+  {
+    "method": "PUT",
+    "path": "/landlord/listings/:listingId",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('landlord')",
+      "upload.fields([{ name: 'images', maxCount: 20 }, { name: 'authority_document', maxCount: 1 }])",
+      "optimizeImage",
+      "validate(validateUpdateListing)"
+    ],
+    "handler": "listingController.updateListing",
+    "controller": "backend/src/modules/landlord/controllers/listing.controller.js:updateListing",
+    "source": "backend/src/modules/landlord/routes/listing.routes.js:56"
+  },
+  {
+    "method": "PATCH",
+    "path": "/landlord/listings/:listingId/archive",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('landlord')",
+      "validate(require('../validators/listing.validator').validateToggleArchive)"
+    ],
+    "handler": "listingController.toggleArchive",
+    "controller": "backend/src/modules/landlord/controllers/listing.controller.js:toggleArchive",
+    "source": "backend/src/modules/landlord/routes/listing.routes.js:41"
+  },
+  {
+    "method": "PUT",
+    "path": "/landlord/listings/:listingId/archive",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('landlord')",
+      "validate(require('../validators/listing.validator').validateToggleArchive)"
+    ],
+    "handler": "listingController.toggleArchive",
+    "controller": "backend/src/modules/landlord/controllers/listing.controller.js:toggleArchive",
+    "source": "backend/src/modules/landlord/routes/listing.routes.js:65"
+  },
+  {
+    "method": "PATCH",
+    "path": "/landlord/listings/:listingId/booked",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('landlord')"
+    ],
+    "handler": "listingController.toggleBooked",
+    "controller": "backend/src/modules/landlord/controllers/listing.controller.js:toggleBooked",
+    "source": "backend/src/modules/landlord/routes/listing.routes.js:48"
+  },
+  {
+    "method": "PUT",
+    "path": "/landlord/listings/:listingId/booked",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('landlord')"
+    ],
+    "handler": "listingController.toggleBooked",
+    "controller": "backend/src/modules/landlord/controllers/listing.controller.js:toggleBooked",
+    "source": "backend/src/modules/landlord/routes/listing.routes.js:72"
+  },
+  {
+    "method": "GET",
+    "path": "/landlord/listings/:listingId/enquiries",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('landlord')"
+    ],
+    "handler": "listingController.getListingEnquiries",
+    "controller": "backend/src/modules/landlord/controllers/listing.controller.js:getListingEnquiries",
+    "source": "backend/src/modules/landlord/routes/listing.routes.js:80"
+  },
+  {
+    "method": "GET",
+    "path": "/landlord/listings/:listingId/sale-documents/:documentId",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('landlord')",
+      "validate(validateGetListing)"
+    ],
+    "handler": "listingController.getSaleDocument",
+    "controller": "backend/src/modules/landlord/controllers/listing.controller.js:getSaleDocument",
+    "source": "backend/src/modules/landlord/routes/listing.routes.js:26"
+  },
+  {
+    "method": "PATCH",
+    "path": "/landlord/listings/:listingId/sale-status",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('landlord')",
+      "validate(validateGetListing)"
+    ],
+    "handler": "listingController.updateSaleStatus",
+    "controller": "backend/src/modules/landlord/controllers/listing.controller.js:updateSaleStatus",
+    "source": "backend/src/modules/landlord/routes/listing.routes.js:53"
+  },
+  {
+    "method": "GET",
+    "path": "/landlord/long-stay-bookings",
+    "middleware": [
+      "requireAuth",
+      "requireRole('landlord')"
+    ],
+    "handler": "longStayBookingController.getMyBookings",
+    "controller": "backend/src/modules/landlord/controllers/longStayBooking.controller.js:getMyBookings",
+    "source": "backend/src/modules/landlord/routes/longStayBooking.routes.js:12"
+  },
+  {
+    "method": "PATCH",
+    "path": "/landlord/long-stay-bookings/:bookingId/status",
+    "middleware": [
+      "requireAuth",
+      "requireRole('landlord')",
+      "validateRequest([ body('status').isIn(['confirmed', 'cancelled', 'completed']).withMessage('Invalid status'), ])"
+    ],
+    "handler": "longStayBookingController.updateBookingStatus",
+    "controller": "backend/src/modules/landlord/controllers/longStayBooking.controller.js:updateBookingStatus",
+    "source": "backend/src/modules/landlord/routes/longStayBooking.routes.js:17"
+  },
+  {
+    "method": "PUT",
+    "path": "/landlord/long-stay-bookings/:bookingId/status",
+    "middleware": [
+      "requireAuth",
+      "requireRole('landlord')",
+      "validateRequest([ body('status').isIn(['confirmed', 'cancelled', 'completed']).withMessage('Invalid status'), ])"
+    ],
+    "handler": "longStayBookingController.updateBookingStatus",
+    "controller": "backend/src/modules/landlord/controllers/longStayBooking.controller.js:updateBookingStatus",
+    "source": "backend/src/modules/landlord/routes/longStayBooking.routes.js:26"
+  },
+  {
+    "method": "GET",
+    "path": "/landlord/onboarding",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('landlord')"
+    ],
+    "handler": "onboardingController.getOnboarding",
+    "controller": "backend/src/modules/landlord/controllers/onboarding.controller.js:getOnboarding",
+    "source": "backend/src/modules/landlord/routes/onboarding.routes.js:12"
+  },
+  {
+    "method": "POST",
+    "path": "/landlord/onboarding",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('landlord')",
+      "upload.fields([ { name: 'profile_pic', maxCount: 1 }, { name: 'governmentId', maxCount: 1 }, { name: 'proofOfAddress', maxCount: 1 } ])",
+      "optimizeImage",
+      "validate(validateSubmitOnboarding)"
+    ],
+    "handler": "onboardingController.submitOnboarding",
+    "controller": "backend/src/modules/landlord/controllers/onboarding.controller.js:submitOnboarding",
+    "source": "backend/src/modules/landlord/routes/onboarding.routes.js:14"
+  },
+  {
+    "method": "GET",
+    "path": "/landlord/overview",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('landlord')"
+    ],
+    "handler": "overviewController.getOverview",
+    "controller": "backend/src/modules/landlord/controllers/overview.controller.js:getOverview",
+    "source": "backend/src/modules/landlord/routes/overview.routes.js:8"
+  },
+  {
+    "method": "POST",
+    "path": "/landlord/payment-config/stripe/onboard",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('landlord', 'user')"
+    ],
+    "handler": "paymentConfigController.initiateStripeOnboarding",
+    "controller": "backend/src/modules/landlord/controllers/paymentConfig.controller.js:initiateStripeOnboarding",
+    "source": "backend/src/modules/landlord/routes/paymentConfig.routes.js:18"
+  },
+  {
+    "method": "GET",
+    "path": "/landlord/payment-config/stripe/refresh",
+    "middleware": [],
+    "handler": "(req, res) => res.send('Stripe Onboarding Expired. Please try again from the app.')",
+    "source": "backend/src/modules/landlord/routes/paymentConfig.routes.js:10"
+  },
+  {
+    "method": "GET",
+    "path": "/landlord/payment-config/stripe/return",
+    "middleware": [],
+    "handler": "(req, res) => res.send('Stripe Onboarding Complete. You can close this window.')",
+    "source": "backend/src/modules/landlord/routes/paymentConfig.routes.js:9"
+  },
+  {
+    "method": "GET",
+    "path": "/landlord/payment-config/stripe/status",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('landlord', 'user')"
+    ],
+    "handler": "paymentConfigController.checkStripeStatus",
+    "controller": "backend/src/modules/landlord/controllers/paymentConfig.controller.js:checkStripeStatus",
+    "source": "backend/src/modules/landlord/routes/paymentConfig.routes.js:20"
+  },
+  {
+    "method": "POST",
+    "path": "/landlord/payment-config/verify",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('landlord', 'user')"
+    ],
+    "handler": "paymentConfigController.verifyAndSavePaymentConfig",
+    "controller": "backend/src/modules/landlord/controllers/paymentConfig.controller.js:verifyAndSavePaymentConfig",
+    "source": "backend/src/modules/landlord/routes/paymentConfig.routes.js:16"
+  },
+  {
+    "method": "GET",
+    "path": "/landlord/privacy-policy",
+    "middleware": [
+      "validate(validateGetPolicy)"
+    ],
+    "handler": "getActivePolicy",
+    "source": "backend/src/modules/landlord/routes/privacyPolicy.routes.js:9"
+  },
+  {
+    "method": "GET",
+    "path": "/landlord/property-types",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('landlord')"
+    ],
+    "handler": "propertyTypeController.getPropertyTypes",
+    "controller": "backend/src/modules/landlord/controllers/propertyType.controller.js:getPropertyTypes",
+    "source": "backend/src/modules/landlord/routes/propertyType.routes.js:11"
+  },
+  {
+    "method": "GET",
+    "path": "/landlord/terms-conditions",
+    "middleware": [
+      "validate(validateGetTerms)"
+    ],
+    "handler": "getActiveTerms",
+    "source": "backend/src/modules/landlord/routes/termsCondition.routes.js:9"
+  },
+  {
+    "method": "GET",
+    "path": "/tenant/amenities",
+    "middleware": [],
+    "handler": "amenitiesController.getAmenities",
+    "controller": "backend/src/modules/landlord/controllers/amenities.controller.js:getAmenities",
+    "source": "backend/src/modules/tenant/routes/amenities.routes.js:7"
+  },
+  {
+    "method": "GET",
+    "path": "/tenant/bookings",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('tenant')"
+    ],
+    "handler": "bookingController.getMyBookings",
+    "controller": "backend/src/modules/tenant/controllers/booking.controller.js:getMyBookings",
+    "source": "backend/src/modules/tenant/routes/booking.routes.js:12"
+  },
+  {
+    "method": "GET",
+    "path": "/tenant/business-types",
+    "middleware": [],
+    "handler": "businessTypeController.getBusinessTypes",
+    "controller": "backend/src/modules/landlord/controllers/businessType.controller.js:getBusinessTypes",
+    "source": "backend/src/modules/tenant/routes/businessType.routes.js:7"
+  },
+  {
+    "method": "GET",
+    "path": "/tenant/faqs",
+    "middleware": [],
+    "handler": "faqController.getTenantFaqs",
+    "controller": "backend/src/modules/tenant/controllers/faq.controller.js:getTenantFaqs",
+    "source": "backend/src/modules/tenant/routes/faq.routes.js:6"
+  },
+  {
+    "method": "GET",
+    "path": "/tenant/listing-types",
+    "middleware": [],
+    "handler": "listingTypeController.getListingTypes",
+    "controller": "backend/src/modules/landlord/controllers/listingType.controller.js:getListingTypes",
+    "source": "backend/src/modules/tenant/routes/listingType.routes.js:7"
+  },
+  {
+    "method": "GET",
+    "path": "/tenant/listings",
+    "middleware": [],
+    "handler": "listingController.getListings",
+    "controller": "backend/src/modules/tenant/controllers/listing.controller.js:getListings",
+    "source": "backend/src/modules/tenant/routes/listing.routes.js:16"
+  },
+  {
+    "method": "GET",
+    "path": "/tenant/listings/:listingId",
+    "middleware": [
+      "optionalAuthMiddleware"
+    ],
+    "handler": "listingController.getListing",
+    "controller": "backend/src/modules/tenant/controllers/listing.controller.js:getListing",
+    "source": "backend/src/modules/tenant/routes/listing.routes.js:27"
+  },
+  {
+    "method": "GET",
+    "path": "/tenant/listings/:listingId/reviews",
+    "middleware": [],
+    "handler": "reviewController.getReviews",
+    "controller": "backend/src/modules/tenant/controllers/review.controller.js:getReviews",
+    "source": "backend/src/modules/tenant/routes/listing.routes.js:43"
+  },
+  {
+    "method": "POST",
+    "path": "/tenant/listings/:listingId/reviews",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('tenant')",
+      "upload.array('review_images', 3)",
+      "optimizeImage",
+      "validate(reviewValidationRules())"
+    ],
+    "handler": "reviewController.addReview",
+    "controller": "backend/src/modules/tenant/controllers/review.controller.js:addReview",
+    "source": "backend/src/modules/tenant/routes/listing.routes.js:33"
+  },
+  {
+    "method": "POST",
+    "path": "/tenant/listings/:listingId/views",
+    "middleware": [
+      "optionalAuthMiddleware"
+    ],
+    "handler": "listingController.incrementViewsCount",
+    "controller": "backend/src/modules/tenant/controllers/listing.controller.js:incrementViewsCount",
+    "source": "backend/src/modules/tenant/routes/listing.routes.js:30"
+  },
+  {
+    "method": "GET",
+    "path": "/tenant/listings/nearby",
+    "middleware": [],
+    "handler": "listingController.getNearestListing",
+    "controller": "backend/src/modules/tenant/controllers/listing.controller.js:getNearestListing",
+    "source": "backend/src/modules/tenant/routes/listing.routes.js:22"
+  },
+  {
+    "method": "GET",
+    "path": "/tenant/listings/recommendations",
+    "middleware": [],
+    "handler": "listingController.getRecommendations",
+    "controller": "backend/src/modules/tenant/controllers/listing.controller.js:getRecommendations",
+    "source": "backend/src/modules/tenant/routes/listing.routes.js:19"
+  },
+  {
+    "method": "DELETE",
+    "path": "/tenant/listings/reviews/:reviewId",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('tenant')"
+    ],
+    "handler": "reviewController.deleteReview",
+    "controller": "backend/src/modules/tenant/controllers/review.controller.js:deleteReview",
+    "source": "backend/src/modules/tenant/routes/listing.routes.js:68"
+  },
+  {
+    "method": "PATCH",
+    "path": "/tenant/listings/reviews/:reviewId",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('tenant')",
+      "upload.array('review_images', 3)",
+      "optimizeImage",
+      "validate(reviewValidationRules())"
+    ],
+    "handler": "reviewController.updateReview",
+    "controller": "backend/src/modules/tenant/controllers/review.controller.js:updateReview",
+    "source": "backend/src/modules/tenant/routes/listing.routes.js:45"
+  },
+  {
+    "method": "PUT",
+    "path": "/tenant/listings/reviews/:reviewId",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('tenant')",
+      "upload.array('review_images', 3)",
+      "optimizeImage",
+      "validate(reviewValidationRules())"
+    ],
+    "handler": "reviewController.updateReview",
+    "controller": "backend/src/modules/tenant/controllers/review.controller.js:updateReview",
+    "source": "backend/src/modules/tenant/routes/listing.routes.js:57"
+  },
+  {
+    "method": "GET",
+    "path": "/tenant/listings/sale/filter-options",
+    "middleware": [],
+    "handler": "listingController.getSaleFilterOptions",
+    "controller": "backend/src/modules/tenant/controllers/listing.controller.js:getSaleFilterOptions",
+    "source": "backend/src/modules/tenant/routes/listing.routes.js:23"
+  },
+  {
+    "method": "GET",
+    "path": "/tenant/listings/sale/recent-views",
+    "middleware": [
+      "authMiddleware"
+    ],
+    "handler": "listingController.getRecentSaleViews",
+    "controller": "backend/src/modules/tenant/controllers/listing.controller.js:getRecentSaleViews",
+    "source": "backend/src/modules/tenant/routes/listing.routes.js:24"
+  },
+  {
+    "method": "GET",
+    "path": "/tenant/long-stay-bookings",
+    "middleware": [
+      "requireAuth",
+      "requireRole('tenant')"
+    ],
+    "handler": "longStayBookingController.getMyBookings",
+    "controller": "backend/src/modules/tenant/controllers/longStayBooking.controller.js:getMyBookings",
+    "source": "backend/src/modules/tenant/routes/longStayBooking.routes.js:20"
+  },
+  {
+    "method": "POST",
+    "path": "/tenant/long-stay-bookings",
+    "middleware": [
+      "requireAuth",
+      "requireRole('tenant')",
+      "validateRequest([ body('listingId').notEmpty().withMessage('Listing ID is required'), ])"
+    ],
+    "handler": "longStayBookingController.applyForLongStay",
+    "controller": "backend/src/modules/tenant/controllers/longStayBooking.controller.js:applyForLongStay",
+    "source": "backend/src/modules/tenant/routes/longStayBooking.routes.js:12"
+  },
+  {
+    "method": "POST",
+    "path": "/tenant/payments/initiate",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('tenant')"
+    ],
+    "handler": "paymentController.initiatePayment",
+    "controller": "backend/src/modules/tenant/controllers/payment.controller.js:initiatePayment",
+    "source": "backend/src/modules/tenant/routes/payment.routes.js:12"
+  },
+  {
+    "method": "GET",
+    "path": "/tenant/payments/invoice/:paymentId",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('tenant')"
+    ],
+    "handler": "paymentController.getPaymentInvoice",
+    "controller": "backend/src/modules/tenant/controllers/payment.controller.js:getPaymentInvoice",
+    "source": "backend/src/modules/tenant/routes/payment.routes.js:18"
+  },
+  {
+    "method": "GET",
+    "path": "/tenant/payments/status/:paymentId",
+    "middleware": [
+      "authMiddleware",
+      "roleMiddleware('tenant')"
+    ],
+    "handler": "paymentController.checkPaymentStatus",
+    "controller": "backend/src/modules/tenant/controllers/payment.controller.js:checkPaymentStatus",
+    "source": "backend/src/modules/tenant/routes/payment.routes.js:15"
+  },
+  {
+    "method": "GET",
+    "path": "/tenant/privacy-policy",
+    "middleware": [
+      "validate(validateGetPolicy)"
+    ],
+    "handler": "getActivePolicy",
+    "source": "backend/src/modules/tenant/routes/privacyPolicy.routes.js:8"
+  },
+  {
+    "method": "GET",
+    "path": "/tenant/property-types",
+    "middleware": [],
+    "handler": "propertyTypeController.getPropertyTypes",
+    "controller": "backend/src/modules/landlord/controllers/propertyType.controller.js:getPropertyTypes",
+    "source": "backend/src/modules/tenant/routes/propertyType.routes.js:7"
+  },
+  {
+    "method": "GET",
+    "path": "/tenant/terms-conditions",
+    "middleware": [
+      "validate(validateGetTerms)"
+    ],
+    "handler": "getActiveTerms",
+    "source": "backend/src/modules/tenant/routes/termsCondition.routes.js:9"
+  }
+]

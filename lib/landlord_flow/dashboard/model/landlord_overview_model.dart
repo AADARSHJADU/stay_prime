@@ -24,13 +24,23 @@ class LandlordOverviewModel {
 
 class LandlordOverviewDataModel {
   int? totalListings;
+  int? rentListings;
+  int? saleListings;
   int? profileVisits;
   int? totalEnquiries;
 
-  LandlordOverviewDataModel({this.totalListings, this.profileVisits, this.totalEnquiries});
+  LandlordOverviewDataModel({
+    this.totalListings,
+    this.rentListings,
+    this.saleListings,
+    this.profileVisits,
+    this.totalEnquiries,
+  });
 
   LandlordOverviewDataModel.fromJson(Map<String, dynamic> json) {
     totalListings = json['totalListings'];
+    rentListings = json['rentListings'];
+    saleListings = json['saleListings'];
     profileVisits = json['profileVisits'];
     totalEnquiries = json['totalEnquiries'];
   }
@@ -38,6 +48,8 @@ class LandlordOverviewDataModel {
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> data = new Map<String, dynamic>();
     data['totalListings'] = this.totalListings;
+    data['rentListings'] = this.rentListings;
+    data['saleListings'] = this.saleListings;
     data['profileVisits'] = this.profileVisits;
     data['totalEnquiries'] = this.totalEnquiries;
     return data;

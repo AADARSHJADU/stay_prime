@@ -27,7 +27,7 @@ class TenantSearchDestinationScreen extends StatelessWidget {
         ),
         centerTitle: true,
         title: Text(
-          'Select Destination',
+          controller.isSaleMode ? 'Search Properties' : 'Select Destination',
           style: GoogleFonts.poppins(
             color: AppColor.textColor,
             fontSize: 15,
@@ -44,7 +44,7 @@ class TenantSearchDestinationScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Where to?',
+                    controller.isSaleMode ? 'Where do you want to buy?' : 'Where to?',
                     style: GoogleFonts.poppins(
                       color: AppColor.textColor,
                       fontSize: 12,
@@ -55,10 +55,12 @@ class TenantSearchDestinationScreen extends StatelessWidget {
                   _searchField(controller),
                   const SizedBox(height: 12),
                   _nearbyTile(controller),
-                  const SizedBox(height: 24),
-                  _whenRow(controller),
-                  const SizedBox(height: 24),
-                  _guestCard(controller),
+                  if (!controller.isSaleMode) ...[
+                    const SizedBox(height: 24),
+                    _whenRow(controller),
+                    const SizedBox(height: 24),
+                    _guestCard(controller),
+                  ],
                 ],
               ),
             ),

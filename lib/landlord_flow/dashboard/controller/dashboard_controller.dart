@@ -42,6 +42,8 @@ class DashboardController extends GetxController {
   final RxInt inquiriesCount = 0.obs;
   final RxInt profileViews = 0.obs;
   final RxInt totalListings = 0.obs;
+  final RxInt rentListings = 0.obs;
+  final RxInt saleListings = 0.obs;
   final RxBool isLoading = false.obs;
 
   final RxList<DashboardListingItem> myListings = <DashboardListingItem>[].obs;
@@ -178,6 +180,8 @@ class DashboardController extends GetxController {
         totalListings.value = model.data!.totalListings ?? 0;
         inquiriesCount.value = model.data!.totalEnquiries ?? 0;
         profileViews.value = model.data!.profileVisits ?? 0;
+        rentListings.value = model.data!.rentListings ?? 0;
+        saleListings.value = model.data!.saleListings ?? 0;
         debugPrint('Fetch fetchLandlordOverview: ${response.body}');
 
       } else {

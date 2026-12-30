@@ -11,6 +11,7 @@ import 'package:stay_prime/landlord_flow/profile/screen/profile_screen.dart';
 import 'package:stay_prime/utils/app_color.dart';
 import 'package:stay_prime/utils/app_constant.dart';
 import 'package:stay_prime/utils/images.dart';
+import 'package:stay_prime/utils/listing_utils.dart';
 
 import '../../listing/model/get_listing_model.dart';
 import '../../profile/controller/profile_controller.dart';
@@ -583,49 +584,87 @@ class DashboardScreen extends StatelessWidget {
   }
 
   Widget _buildOverviewRow(DashboardController c, bool hasListings) {
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: _overviewCard(
-            bg: Color(0xffEDF6FC),
-            // bg: _listingsCardBg,
-            icon: ProjectImages.totalListing,
-            iconColor: AppColor.primaryColor,
-            label: 'Total Listings',
-            count: '${c.totalListings}',
-            onTap: (){
-              Get.to(()=> ListingScreen());
-            }
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: _overviewCard(
+                bg: Color(0xffEDF6FC),
+                // bg: _listingsCardBg,
+                icon: ProjectImages.totalListing,
+                iconColor: AppColor.primaryColor,
+                label: 'Total Listings',
+                count: '${c.totalListings}',
+                onTap: (){
+                  Get.to(()=> ListingScreen());
+                }
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _overviewCard(
+                bg: Color(0xffEDF5F2),
+                // bg: _inquiriesCardBg,
+                icon: ProjectImages.inquires,
+                iconColor: const Color(0xff16A34A),
+                label: 'Inquires',
+                count: '${c.inquiriesCount.value}',
+                onTap: (){
+                  Get.to(()=> InquiresScreen());
+                }
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _overviewCard(
+                bg: Color(0xffF4F1F9),
+                // bg: _viewsCardBg,
+                icon: ProjectImages.profileViews,
+                iconColor: const Color(0xff7C3AED),
+                label: 'Profile Views',
+                count: '${c.profileViews.value}',
+                onTap: (){
+                  Get.to(()=> ProfileScreen());
+                }
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _overviewCard(
-            bg: Color(0xffEDF5F2),
-            // bg: _inquiriesCardBg,
-            icon: ProjectImages.inquires,
-            iconColor: const Color(0xff16A34A),
-            label: 'Inquires',
-            count: '${c.inquiriesCount.value}',
-            onTap: (){
-              Get.to(()=> InquiresScreen());
-            }
+        if (c.rentListings.value > 0 || c.saleListings.value > 0) ...[
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xffEEF4FE),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                Text(
+                  'Rent Listings: ${c.rentListings.value}',
+                  style: GoogleFonts.poppins(
+                    color: AppColor.textColor,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Container(width: 1, height: 14, color: const Color(0xffCBD5E1)),
+                Text(
+                  'Sale Listings: ${c.saleListings.value}',
+                  style: GoogleFonts.poppins(
+                    color: AppColor.primaryColor,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _overviewCard(
-            bg: Color(0xffF4F1F9),
-            // bg: _viewsCardBg,
-            icon: ProjectImages.profileViews,
-            iconColor: const Color(0xff7C3AED),
-            label: 'Profile Views',
-            count: '${c.profileViews.value}',
-            onTap: (){
-              Get.to(()=> ProfileScreen());
-            }
-          ),
-        ),
+        ],
       ],
     );
   }
@@ -904,19 +943,27 @@ class DashboardScreen extends StatelessWidget {
                       const SizedBox(height: 8),
                       _listingDetailRow(
                         'Property Type',
-                        item.propertyType!.name.toString(),
+                        item.propertyType?.name?.toString() ??
+                            (item.purpose == 'sale' ? 'For Sale' : 'For Rent'),
                       ),
                       _listingDetailRow(
                         'Area',
                         '${double.tryParse(item.propertyArea?.toString() ?? '')?.toInt() ?? item.propertyArea ?? 'N/A'} ${item.propertyUnit ?? ''}',
                       ),
                       _listingDetailRow(
-                        'Rent',
-                        'XAF ${(double.tryParse(item.rentPrice?.toString() ?? '')?.toInt().toString()) ?? item.rentPrice ?? 'N/A'}',
+                        item.purpose == 'sale' ? 'Sale Price' : 'Rent',
+                        item.purpose == 'sale'
+                            ? ListingUtils.formatPriceNumber(
+                                item.salePrice ?? 0,
+                                currency: item.currency ?? 'USD',
+                              )
+                            : 'XAF ${(double.tryParse(item.rentPrice?.toString() ?? '')?.toInt().toString()) ?? item.rentPrice ?? 'N/A'}',
                       ),
                       _listingDetailRow(
-                        'Submitted on',
-                        item.availableFrom.toString(),
+                        item.purpose == 'sale' ? 'Sale Status' : 'Submitted on',
+                        item.purpose == 'sale'
+                            ? ListingUtils.formatSaleStatus(item.saleStatus)
+                            : item.availableFrom.toString(),
                       ),
                     ],
                   ),
@@ -992,12 +1039,14 @@ class DashboardScreen extends StatelessWidget {
               ),
             ),
           ),
-          Text(
-            value,
-            style: GoogleFonts.poppins(
-              color: AppColor.textColor,
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
+          Expanded(
+            child: Text(
+              value,
+              style: GoogleFonts.poppins(
+                color: AppColor.textColor,
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
         ],

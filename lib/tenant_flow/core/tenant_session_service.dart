@@ -6,6 +6,7 @@ enum TenantPendingType {
   reserveProperty,
   landlordChat,
   landlordCall,
+  saleChat,
 }
 
 class TenantPendingAction {
