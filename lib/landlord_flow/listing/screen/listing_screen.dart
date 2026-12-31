@@ -12,7 +12,9 @@ import '../../../tenant_flow/saved_booking/screen/save_booking_list.dart';
 import '../model/get_listing_model.dart';
 
 class ListingScreen extends StatefulWidget {
-  ListingScreen({super.key});
+  ListingScreen({super.key, this.showBackButton = false});
+
+  final bool showBackButton;
 
   @override
   State<ListingScreen> createState() => _ListingScreenState();
@@ -64,6 +66,23 @@ class _ListingScreenState extends State<ListingScreen> {
                 children: [
                   Row(
                     children: [
+                      if (widget.showBackButton)
+                        InkWell(
+                          onTap: () => Get.back(),
+                          borderRadius: BorderRadius.circular(20),
+                          child: Padding(
+                            padding: const EdgeInsets.only(
+                              right: 12,
+                              top: 4,
+                              bottom: 4,
+                            ),
+                            child: SvgPicture.asset(
+                              ProjectImages.arrowBack,
+                              width: 16,
+                              height: 16,
+                            ),
+                          ),
+                        ),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -122,7 +141,7 @@ class _ListingScreenState extends State<ListingScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 15),
                  /* Obx(() => Row(
                         children: [
                           for (final opt in const [
@@ -217,7 +236,7 @@ class _ListingScreenState extends State<ListingScreen> {
                   //     ),
                   //   ),
                   // ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 15),
                   Obx(() => Row(
                         children: [
                           for (final opt in const [
@@ -428,62 +447,65 @@ class _ListingScreenState extends State<ListingScreen> {
   }) {
     return GestureDetector(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(
-          horizontal: 15,
-          vertical: 8,
-        ),
-        decoration: BoxDecoration(
-          color: selected
-              ? AppColor.primaryColor
-              : Colors.white,
-          borderRadius: BorderRadius.circular(5),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.2),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
-            ),
-          ],
-          // boxShadow: [
-          //   BoxShadow(
-          //     color: Colors.black.withOpacity(0.08),
-          //     blurRadius: 10,
-          //     offset: const Offset(0, 2),
-          //   ),
-          // ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+      child: Padding(
+        padding: const EdgeInsets.all(3.0),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(
+            horizontal: 15,
+            vertical: 8,
+          ),
+          decoration: BoxDecoration(
+            color: selected
+                ? AppColor.primaryColor
+                : Colors.white,
+            borderRadius: BorderRadius.circular(5),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.2),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
+            // boxShadow: [
+            //   BoxShadow(
+            //     color: Colors.black.withOpacity(0.08),
+            //     blurRadius: 10,
+            //     offset: const Offset(0, 2),
+            //   ),
+            // ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
 
-            if (!selected && label != 'All') ...[
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: dotColor,
-                  shape: BoxShape.circle,
+              if (!selected && label != 'All') ...[
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: dotColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+
+                const SizedBox(width: 8),
+              ],
+
+              Text(
+                label,
+                style: GoogleFonts.poppins(
+                  color: selected
+                      ? Colors.white
+                      : const Color(0xff1F2937),
+
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-
-              const SizedBox(width: 8),
             ],
-
-            Text(
-              label,
-              style: GoogleFonts.poppins(
-                color: selected
-                    ? Colors.white
-                    : const Color(0xff1F2937),
-
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

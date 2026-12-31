@@ -1,10 +1,11 @@
 import 'dart:convert';
 
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stay_prime/tenant_flow/core/tenant_access_guard.dart';
+import 'package:stay_prime/tenant_flow/core/tenant_session_service.dart';
 import 'package:stay_prime/tenant_flow/dashboard/controller/tenant_home_controller.dart';
 import 'package:stay_prime/tenant_flow/property/model/tenant_listing_detail_model.dart';
 import 'package:stay_prime/tenant_flow/saved_booking/model/get_tenant_wishlist_model.dart';
@@ -50,11 +51,43 @@ class SaveBookingListController extends GetxController {
   final RxList<TenantWishlistItem> wishlistItems = <TenantWishlistItem>[].obs;
   // final RxList<GetTenantWishListDataModel> wishlistItemsApi = <GetTenantWishListDataModel>[].obs;
   final RxList<GetTenantWishlist> wishlistItemsApi = <GetTenantWishlist>[].obs;
+  final ScrollController scrollController = ScrollController();
+  Worker? _loginWorker;
+
   @override
   void onInit() {
     super.onInit();
-    getWishListApi();
+    if (Get.isRegistered<TenantSessionService>()) {
+      if (TenantSessionService.to.isLoggedIn.value) {
+        getWishListApi();
+      }
+      _loginWorker = ever<bool>(TenantSessionService.to.isLoggedIn, (loggedIn) {
+        if (loggedIn) {
+          _currentPage = 1;
+          hasNextPage.value = false;
+          getWishListApi();
+        } else {
+          wishlistItemsApi.clear();
+          hasNextPage.value = false;
+          _currentPage = 1;
+        }
+      });
+    }
+    scrollController.addListener(() {
+      if (scrollController.hasClients &&
+          scrollController.position.pixels >=
+              scrollController.position.maxScrollExtent - 200) {
+        getWishListApi(loadMore: true);
+      }
+    });
     // _loadWishlist();
+  }
+
+  @override
+  void onClose() {
+    _loginWorker?.dispose();
+    scrollController.dispose();
+    super.onClose();
   }
 
 
@@ -72,6 +105,13 @@ class SaveBookingListController extends GetxController {
 
   Future<void> getWishListApi({bool loadMore = false}) async {
     debugPrint('getWishListApi');
+    if (Get.isRegistered<TenantSessionService>() &&
+        !TenantSessionService.to.isLoggedIn.value) {
+      wishlistItemsApi.clear();
+      hasNextPage.value = false;
+      return;
+    }
+
     // Agar already load ho rha hai to skip
     if (isLoading.value || isLoadingMore.value) return;
 

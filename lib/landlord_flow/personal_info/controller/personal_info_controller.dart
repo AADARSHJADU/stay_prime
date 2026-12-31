@@ -18,7 +18,7 @@ import '../../dashboard/screen/main_shell_screen.dart';
 
 enum VerificationDocument { governmentId, proofOfAddress }
 
-class PersonalInfoController extends GetxController {
+class PersonalInfoController extends GetxController with WidgetsBindingObserver {
   final fullNameController = TextEditingController();
   final phoneController = TextEditingController();
   final cityController = TextEditingController();
@@ -111,8 +111,8 @@ class PersonalInfoController extends GetxController {
   late final AppLinks _appLinks;
   StreamSubscription<Uri>? _linkSub;
 
-  // bool get isStripeConnected =>
-  //     stripeDetailsSubmitted.value && stripePayoutsEnabled.value;
+  bool get isStripeVerified =>
+      stripeDetailsSubmitted.value && stripePayoutsEnabled.value;
 
 
 
@@ -204,18 +204,12 @@ class PersonalInfoController extends GetxController {
       _error('Please upload both required documents');
       return;
     }
-    if (isStripeConnected.value == "false") {
-      _error('Please stripe account connect');
+    if (!isStripeVerified) {
+      _error('Please complete your Stripe account setup first');
       return;
     }
 
-
     isLoading.value = true;
-    await Future.delayed(const Duration(milliseconds: 800));
-    isLoading.value = false;
-
-    verificationSubmittedAt.value = DateTime.now();
-    isVerificationSubmitted.value = true;
     await landlordOnboardingApi();
   }
 
@@ -296,12 +290,22 @@ class PersonalInfoController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    WidgetsBinding.instance.addObserver(this);
     landlordBusinessType();
     _initStripeDeepLinks();
-
+    checkStripeStatus(showSuccessSnackbar: false);
   }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      onAppResumedCheckStripe();
+    }
+  }
+
   @override
   void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
     fullNameController.dispose();
     phoneController.dispose();
     cityController.dispose();
@@ -610,12 +614,61 @@ class PersonalInfoController extends GetxController {
     }
   }
 
-  Future<void> checkStripeStatus() async {
+  void applyStripeStatusPayload(
+    Map<String, dynamic> json, {
+    bool showFeedback = false,
+    bool showSuccessSnackbar = true,
+  }) {
+    final dynamic rawData = json['data'] ?? json;
+    final Map<String, dynamic> data =
+        rawData is Map<String, dynamic> ? rawData : <String, dynamic>{};
+
+    final bool detailsSubmitted =
+        (data['details_submitted'] ?? data['detailsSubmitted']) == true;
+    final bool payoutsEnabled =
+        (data['payouts_enabled'] ?? data['payoutsEnabled']) == true;
+
+    stripeDetailsSubmitted.value = detailsSubmitted;
+    stripePayoutsEnabled.value = payoutsEnabled;
+
+    final bool wasConnected = isStripeConnected.value == 'success';
+    final bool verified = detailsSubmitted && payoutsEnabled;
+    isStripeConnected.value = verified ? 'success' : 'false';
+
+    if (verified) {
+      stripeOnboardingInProgress.value = false;
+      if (showSuccessSnackbar && (!wasConnected || showFeedback)) {
+        Get.snackbar(
+          "Success",
+          "Your Stripe account is verified. You're ready to receive payments!",
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.green,
+          colorText: Colors.white,
+        );
+      }
+    } else if (showFeedback) {
+      stripeOnboardingInProgress.value = false;
+      _error(
+        'Stripe account setup is incomplete. Please complete your Stripe onboarding first.',
+      );
+    }
+  }
+
+  Future<void> checkStripeStatus({
+    bool showFeedback = false,
+    bool showSuccessSnackbar = true,
+  }) async {
     try {
       isStripeLoading.value = true;
 
       SharedPreferences prefs = await SharedPreferences.getInstance();
       String token = prefs.getString("token") ?? "";
+      if (token.isEmpty) {
+        stripeDetailsSubmitted.value = false;
+        stripePayoutsEnabled.value = false;
+        isStripeConnected.value = 'false';
+        return;
+      }
 
       String url = AppConstant.baseUrl + AppConstant.stripeStatus;
 
@@ -633,26 +686,28 @@ class PersonalInfoController extends GetxController {
 
       if (response.statusCode == 200) {
         final json = jsonDecode(response.body);
-        final data = json['data'] ?? json;
-
-        stripeDetailsSubmitted.value = data['details_submitted'] ?? false;
-        stripePayoutsEnabled.value = data['payouts_enabled'] ?? false;
-        print(json['status']);
-        isStripeConnected.value = json['status'].toString();
-
-        if (isStripeConnected.value=='success') {
-          stripeOnboardingInProgress.value = false;
-          Get.snackbar(
-            "Success",
-            "Your Stripe account is verified. You're ready to receive payments!",
-            snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: Colors.green,
-            colorText: Colors.white,
+        if (json is Map<String, dynamic>) {
+          applyStripeStatusPayload(
+            json,
+            showFeedback: showFeedback,
+            showSuccessSnackbar: showSuccessSnackbar,
           );
+        }
+      } else {
+        stripeDetailsSubmitted.value = false;
+        stripePayoutsEnabled.value = false;
+        isStripeConnected.value = 'false';
+        if (showFeedback) {
+          stripeOnboardingInProgress.value = false;
+          _error('Unable to verify Stripe account status. Please try again.');
         }
       }
     } catch (e) {
       debugPrint("checkStripeStatus Error => $e");
+      if (showFeedback) {
+        stripeOnboardingInProgress.value = false;
+        _error('Unable to check Stripe status. Please try again.');
+      }
     } finally {
       isStripeLoading.value = false;
     }

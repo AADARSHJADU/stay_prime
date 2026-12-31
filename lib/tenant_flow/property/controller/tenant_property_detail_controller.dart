@@ -565,7 +565,7 @@ RxString listingIdGet = "".obs;
 
     Get.to(() => ProfileScreen(
       isViewOnly: true,
-      landlordId: id,
+      landlordId: id > 0 ? id : null,
       landlordName: name,
       landlordPhoto: image,
       landlordEmail:email,

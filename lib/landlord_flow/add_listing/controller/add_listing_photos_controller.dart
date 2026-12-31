@@ -25,11 +25,15 @@ class AddListingPhotosController extends GetxController {
   final RxnString authorityDocumentName = RxnString();
   final RxnString existingAuthorityDocumentName = RxnString();
 
-  bool get isSale {
-    try {
-      return Get.find<AddListingBasicController>().isSale;
-    } catch (_) {
-      return false;
+  final RxString purpose = 'rent'.obs;
+
+  bool get isSale => purpose.value == 'sale';
+
+  void _syncPurposeFromBasic() {
+    if (Get.isRegistered<AddListingBasicController>()) {
+      final basic = Get.find<AddListingBasicController>();
+      purpose.value = basic.purpose.value;
+      ever<String>(basic.purpose, (val) => purpose.value = val);
     }
   }
 
@@ -50,6 +54,7 @@ class AddListingPhotosController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    _syncPurposeFromBasic();
     _checkEditMode();
   }
 
@@ -57,6 +62,13 @@ class AddListingPhotosController extends GetxController {
     final args = Get.arguments;
     if (args != null && args['isEdit'] == true) {
       final listingData = args['listingData'];
+
+      if (listingData != null) {
+        final listingPurpose = listingData['purpose']?.toString().toLowerCase();
+        if (listingPurpose == 'sale' || listingPurpose == 'rent') {
+          purpose.value = listingPurpose!;
+        }
+      }
       
       if (listingData != null && listingData['images'] != null) {
         final images = listingData['images'] as List;

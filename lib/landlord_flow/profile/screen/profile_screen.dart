@@ -5,11 +5,11 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:stay_prime/landlord_flow/profile/controller/profile_controller.dart';
 import 'package:stay_prime/utils/app_color.dart';
 import 'package:stay_prime/utils/images.dart';
-
-import '../../../utils/app_constant.dart';
+import 'package:stay_prime/utils/listing_utils.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool isViewOnly;
+  final bool showBackButton;
   final int? landlordId;
   final String? landlordName;
   final String? landlordPhoto;
@@ -19,6 +19,7 @@ class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
     super.key,
     this.isViewOnly = false,
+    this.showBackButton = false,
     this.landlordId,
     this.landlordName,
     this.landlordPhoto,
@@ -37,12 +38,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
-    controller = Get.put(ProfileController());
+    controller = Get.isRegistered<ProfileController>()
+        ? Get.find<ProfileController>()
+        : Get.put(ProfileController());
 
-    // Landlord profile view count API
+    // Landlord profile view count API (post-frame, bina shared controller state mutate kiye)
     if (widget.isViewOnly && widget.landlordId != null) {
-      controller.profilePicUrl.value =
-          AppConstant.imageUrl + (widget.landlordPhoto ?? '');
       WidgetsBinding.instance.addPostFrameCallback((_) {
         controller.recordProfileView(widget.landlordId!);
       });
@@ -136,7 +137,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
   // Landlord ki profile pe sirf yeh dikhega
   Widget _landlordInfoCard() {
-    return Obx(() => Column(
+    final name = (widget.landlordName ?? '').trim();
+    final email = (widget.landlordEmail ?? '').trim();
+    final mobile = (widget.landlordMobile ?? '').trim();
+
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 8),
@@ -165,21 +170,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   color: AppColor.textColor,
                 ),
               ),
-              const SizedBox(height: 12),
-              _infoRow(Icons.person_outline, widget.landlordName!),
-              const SizedBox(height: 8),
-              _infoRow(Icons.email_outlined, widget.landlordEmail!),
-              const SizedBox(height: 8),
-              _infoRow(Icons.phone_outlined,widget.landlordMobile!),
-              if (controller.displayAddress.isNotEmpty) ...[
+              if (name.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _infoRow(Icons.person_outline, name),
+              ],
+              if (email.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                _infoRow(Icons.location_on_outlined, controller.displayAddress),
+                _infoRow(Icons.email_outlined, email),
+              ],
+              if (mobile.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                _infoRow(Icons.phone_outlined, mobile),
               ],
             ],
           ),
         ),
       ],
-    ));
+    );
   }
 
   Widget _infoRow(IconData icon, String value) {
@@ -248,99 +255,111 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildBlueHeader(ProfileController c,context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 48, 16, 40),
-      decoration: BoxDecoration(color: AppColor.primaryColor),
-      child: Obx(
-        () => Column(
-          children: [
-            if (widget.isViewOnly)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: IconButton(
-                  onPressed: () => Get.back(),
-                  icon: const Icon(Icons.arrow_back_ios,
-                      color: Colors.white, size: 20),
+  Widget _buildBlueHeader(ProfileController c, context) {
+    Widget buildContent(String picUrl, String nameText, String emailText) {
+      return Column(
+        children: [
+          if (widget.isViewOnly || widget.showBackButton)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: IconButton(
+                onPressed: () => Get.back(),
+                icon: const Icon(Icons.arrow_back_ios,
+                    color: Colors.white, size: 20),
+              ),
+            ),
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColor.whiteColor, width: 1),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(5.0),
+                  child: ClipOval(
+                    child: picUrl.isNotEmpty
+                        ? Image.network(
+                            picUrl,
+                            height: 80,
+                            width: 80,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Image.asset(
+                                ProjectImages.profileImg,
+                                height: 80,
+                                width: 80,
+                                fit: BoxFit.cover,
+                              );
+                            },
+                          )
+                        : Image.asset(
+                            ProjectImages.profileImg,
+                            height: 80,
+                            width: 80,
+                            fit: BoxFit.cover,
+                          ),
+                  ),
                 ),
               ),
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColor.whiteColor,width: 1)
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(5.0),
-                      child:
-                      ClipOval(
-                        child: Image.network(
-                          c.profilePicUrl.value,
-                          height: 80,
-                          width: 80,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) {
-                            return Image.asset(
-                              ProjectImages.profileImg,
-                              height: 80,
-                              width: 80,
-                              fit: BoxFit.cover,
-                            );
-                          },
-                        ),
-                      )
-                    )),
-                // CircleAvatar(
-                //   radius: 44,
-                //   backgroundColor: Colors.white.withOpacity(0.2),
-                //   backgroundImage: AssetImage(ProjectImages.landLordProfile),
-                // ),
-                if (!widget.isViewOnly)
+              if (!widget.isViewOnly)
                 Positioned(
                   right: -5,
                   bottom: -5,
-                  child:InkWell(
-                      onTap:(){
-                        _pickImage( context);
-                        // c.pickImageFromGallery();
-                      } ,
-                      child: SvgPicture.asset(ProjectImages.camera,height: 32,width: 32,))
-                  // Container(
-                  //   padding: const EdgeInsets.all(6),
-                  //   decoration: const BoxDecoration(
-                  //     color: Colors.white,
-                  //     shape: BoxShape.circle,
-                  //   ),
-                  //   child: Icon(Icons.photo_camera_outlined, size: 16, color: AppColor.primaryColor),
-                  // ),
+                  child: InkWell(
+                    onTap: () {
+                      _pickImage(context);
+                    },
+                    child: SvgPicture.asset(
+                      ProjectImages.camera,
+                      height: 32,
+                      width: 32,
+                    ),
+                  ),
                 ),
-              ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            nameText,
+            style: GoogleFonts.poppins(
+              color: AppColor.whiteColor,
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
             ),
-            const SizedBox(height: 12),
+          ),
+          const SizedBox(height: 4),
+          if (!widget.isViewOnly)
             Text(
-              c.displayName,
-              style: GoogleFonts.poppins(
-                color: AppColor.whiteColor,
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 4),
-            if (!widget.isViewOnly)
-            Text(
-              c.email.value,
+              emailText,
               style: GoogleFonts.poppins(
                 color: AppColor.whiteColor,
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
               ),
             ),
-          ],
-        ),
-      ),
+        ],
+      );
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 48, 16, 40),
+      decoration: BoxDecoration(color: AppColor.primaryColor),
+      child: widget.isViewOnly
+          ? buildContent(
+              ListingUtils.resolveImageUrl(widget.landlordPhoto),
+              (widget.landlordName ?? '').trim(),
+              '',
+            )
+          : Obx(
+              () => buildContent(
+                c.profilePicUrl.value,
+                c.displayName,
+                c.email.value,
+              ),
+            ),
     );
   }
 

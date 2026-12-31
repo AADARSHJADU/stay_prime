@@ -9,11 +9,25 @@ import 'package:stay_prime/utils/app_color.dart';
 import 'package:stay_prime/utils/common_button.dart';
 import 'package:stay_prime/utils/images.dart';
 
-class AddListingPropertyDetailsScreen extends StatelessWidget {
+class AddListingPropertyDetailsScreen extends StatefulWidget {
   AddListingPropertyDetailsScreen({super.key});
 
-  final AddListingPropertyDetailsController controller =
-      Get.put(AddListingPropertyDetailsController());
+  @override
+  State<AddListingPropertyDetailsScreen> createState() =>
+      _AddListingPropertyDetailsScreenState();
+}
+
+class _AddListingPropertyDetailsScreenState
+    extends State<AddListingPropertyDetailsScreen> {
+  late final AddListingPropertyDetailsController controller;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = Get.isRegistered<AddListingPropertyDetailsController>()
+        ? Get.find<AddListingPropertyDetailsController>()
+        : Get.put(AddListingPropertyDetailsController());
+  }
 
 
   Widget _chip(String label, bool selected, VoidCallback onTap) {
@@ -242,7 +256,7 @@ class AddListingPropertyDetailsScreen extends StatelessWidget {
                           child: Row(
                             children: [
                               Expanded(
-                                flex: 2,
+                                flex: 1,
                                 child: TextField(
                                   controller: controller.rentController,
                                   style: GoogleFonts.poppins(
@@ -253,12 +267,15 @@ class AddListingPropertyDetailsScreen extends StatelessWidget {
                                   keyboardType: TextInputType.number,
                                   decoration: addListingInputDecoration(
                                     hint: 'XAF 85',
-                                    prefix: Text(
-                                      'XAF ',
-                                      style: addListingFieldStyle().copyWith(
-                                        color: AppColor.blackColor,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500,
+                                    suffix: Padding(
+                                      padding: const EdgeInsets.only(top: 15),
+                                      child: Text(
+                                        'XAF ',
+                                        style: addListingFieldStyle().copyWith(
+                                          color: AppColor.blackColor,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w500,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -308,11 +325,14 @@ class AddListingPropertyDetailsScreen extends StatelessWidget {
                             keyboardType: TextInputType.number,
                             decoration: addListingInputDecoration(
                               hint: '85',
-                              prefix: Text(
-                                'XAF ',
-                                style: addListingFieldStyle().copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColor.blackColor,
+                              suffix: Padding(
+                                padding: const EdgeInsets.only(top: 15),
+                                child: Text(
+                                  'XAF ',
+                                  style: addListingFieldStyle().copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColor.blackColor,
+                                  ),
                                 ),
                               ),
                             ),
@@ -799,9 +819,25 @@ class AddListingPropertyDetailsScreen extends StatelessWidget {
                         item.selected ? AppColor.primaryColor : AppColor.textColor,
                         BlendMode.srcIn,
                       ),
-                      placeholderBuilder: (_) => SizedBox(
-                        width: 22, height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 1),
+                      errorBuilder: (context, error, stackTrace) {
+                        return  SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: Icon(
+                            Icons.image_not_supported,
+                            size: 18,
+                            color: AppColor.textColor,
+                          ),
+                        );
+                      },
+                      placeholderBuilder: (_) =>  SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: Icon(
+                          Icons.image_not_supported,
+                          size: 18,
+                          color: AppColor.textColor,
+                        ),
                       ),
                     )
                         : SvgPicture.asset(        // Fallback agar URL nahi hai

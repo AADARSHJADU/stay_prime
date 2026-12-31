@@ -134,6 +134,20 @@ class TenantInvoiceScreen extends StatelessWidget {
             ),
           ),
           SizedBox(width: 10,),
+          key=='Transaction ID'?
+          Expanded(
+            // flex: 1,
+            child: Text(
+              value,
+              maxLines: 2,
+              textAlign: TextAlign.right,
+              style: GoogleFonts.poppins(
+                fontSize: 10,
+                fontWeight:/* bold ? FontWeight.w700 :*/ FontWeight.w500,
+                color: AppColor.textColor,
+              ),
+            ),
+          ):
           Text(
             value,
             textAlign: TextAlign.right,

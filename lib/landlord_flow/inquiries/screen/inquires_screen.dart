@@ -12,8 +12,9 @@ import '../../../utils/app_constant.dart';
 import 'chat_screen.dart';
 
 class InquiresScreen extends StatelessWidget {
-  InquiresScreen({super.key});
+  InquiresScreen({super.key, this.showBackButton = false});
 
+  final bool showBackButton;
   final InquiriesController controller = Get.put(InquiriesController());
 
   @override
@@ -30,6 +31,23 @@ class InquiresScreen extends StatelessWidget {
                 if (controller.isSearchActive.value) {
                   return Row(
                     children: [
+                      if (showBackButton)
+                        InkWell(
+                          onTap: () => Get.back(),
+                          borderRadius: BorderRadius.circular(20),
+                          child: Padding(
+                            padding: const EdgeInsets.only(
+                              right: 10,
+                              top: 4,
+                              bottom: 4,
+                            ),
+                            child: SvgPicture.asset(
+                              ProjectImages.arrowBack,
+                              width: 16,
+                              height: 16,
+                            ),
+                          ),
+                        ),
                       Expanded(
                         child: Container(
                           height: 40,
@@ -98,6 +116,23 @@ class InquiresScreen extends StatelessWidget {
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (showBackButton)
+                      InkWell(
+                        onTap: () => Get.back(),
+                        borderRadius: BorderRadius.circular(20),
+                        child: Padding(
+                          padding: const EdgeInsets.only(
+                            right: 12,
+                            top: 4,
+                            bottom: 4,
+                          ),
+                          child: SvgPicture.asset(
+                            ProjectImages.arrowBack,
+                            width: 16,
+                            height: 16,
+                          ),
+                        ),
+                      ),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -618,8 +653,9 @@ class _InquiryCard extends StatelessWidget {
 
 ///working code
 /*class InquiresScreen extends StatelessWidget {
-  InquiresScreen({super.key});
+  InquiresScreen({super.key, this.showBackButton = false});
 
+  final bool showBackButton;
   final InquiriesController controller = Get.put(InquiriesController());
 
   @override

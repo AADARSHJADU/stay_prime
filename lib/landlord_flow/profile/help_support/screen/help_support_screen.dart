@@ -458,21 +458,24 @@ class CustomerServicesView extends StatelessWidget {
   Widget build(BuildContext context) {
     // final c = Get.put(CustomerServicesController());
     final c = controller;
-    return Column(
-      children: [
-        const SizedBox(height: 16),
+    return Obx(() {
+      final _ = c.supportData.value;
+      return Column(
+        children: [
+          const SizedBox(height: 16),
 
-        _greetingCard(),
+          _greetingCard(),
 
-        const SizedBox(height: 12),
+          const SizedBox(height: 12),
 
-        _callSupportCard(c),
+          _callSupportCard(c),
 
-        const SizedBox(height: 12),
+          const SizedBox(height: 12),
 
-        _emailSupportCard(c),
-      ],
-    );
+          _emailSupportCard(c),
+        ],
+      );
+    });
   }
 
   Widget _greetingCard() {
@@ -734,8 +737,11 @@ class CustomerServicesView extends StatelessWidget {
                   ),
                 ),
                 InkWell(
-                  onTap:(){
-                    c.copyEmail(c.supportData.value!.emailAddress.toString());
+                  onTap: () {
+                    final email = c.supportData.value?.emailAddress ?? '';
+                    if (email.isNotEmpty) {
+                      c.copyEmail(email);
+                    }
                   },
                   child: SvgPicture.asset(ProjectImages.copyEmail,width: 12,height: 12,)
                 ),

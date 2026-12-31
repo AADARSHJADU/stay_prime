@@ -14,10 +14,23 @@ import 'package:stay_prime/utils/images.dart';
 
 import '../../../utils/app_constant.dart';
 
-class AddListingReviewScreen extends StatelessWidget {
+class AddListingReviewScreen extends StatefulWidget {
   AddListingReviewScreen({super.key});
 
-  final AddListingReviewController controller = Get.put(AddListingReviewController());
+  @override
+  State<AddListingReviewScreen> createState() => _AddListingReviewScreenState();
+}
+
+class _AddListingReviewScreenState extends State<AddListingReviewScreen> {
+  late final AddListingReviewController controller;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = Get.isRegistered<AddListingReviewController>()
+        ? Get.find<AddListingReviewController>()
+        : Get.put(AddListingReviewController());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -185,16 +198,18 @@ class AddListingReviewScreen extends StatelessWidget {
   }
 
   Widget _basicContent(AddListingReviewController c) {
-    return Column(
-      children: [
-        _infoRow('Purpose', c.basic.isSale ? 'For Sale' : 'For Rent'),
-        if (c.basic.isSale) _infoRow('Seller Role', c.sellerTypeDisplay),
-        _infoRow('Property Type', c.propertyTypeLabel),
-        _infoRow('Listing Type', c.listingTypeLabel),
-        _infoRow('Title', c.propertyTitle),
-        if (!c.basic.isSale) _infoRow('Stay Type', c.getSelectedStayType),
-        _infoRow('Description', c.description),
-      ],
+    return Obx(
+      () => Column(
+        children: [
+          _infoRow('Purpose', c.basic.isSale ? 'For Sale' : 'For Rent'),
+          if (c.basic.isSale) _infoRow('Seller Role', c.sellerTypeDisplay),
+          _infoRow('Property Type', c.propertyTypeLabel),
+          _infoRow('Listing Type', c.listingTypeLabel),
+          _infoRow('Title', c.propertyTitle),
+          if (!c.basic.isSale) _infoRow('Stay Type', c.getSelectedStayType),
+          _infoRow('Description', c.description),
+        ],
+      ),
     );
   }
   Widget _locationContent(AddListingReviewController c) {
@@ -508,6 +523,22 @@ class AddListingReviewScreen extends StatelessWidget {
                             a.iconUrl.toString(),
                             width: 16,color: AppColor.primaryColor,
                             height: 16,
+                            errorBuilder: (context, error, stackTrace) {
+                              return  SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: Icon(
+                                  Icons.image_not_supported,
+                                  size: 18,
+                                  color: AppColor.primaryColor,
+                                ),
+                              );
+                            },
+                            placeholderBuilder: (_) => SizedBox(
+                              width: 22, height: 22,
+                              child: Icon(Icons.image_not_supported,
+                                color: AppColor.primaryColor,),
+                            ),
                           ),
                           const SizedBox(width: 6),
                           // Text(

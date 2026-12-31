@@ -23,6 +23,7 @@ class TenantBottomNavScreen extends StatelessWidget {
     return Obx(
       () {
         final isLoggedIn = TenantSessionService.to.isLoggedIn.value;
+        final currentIndex = shellController.currentIndex.value;
         final pages = [
           TenantHomeScreen(),
           BookingBottom(),
@@ -31,16 +32,24 @@ class TenantBottomNavScreen extends StatelessWidget {
           isLoggedIn ? TenantProfileScreen() : const SizedBox.shrink(),
         ];
 
-        return Scaffold(
-        body: IndexedStack(
-          index: shellController.currentIndex.value,
-          children: pages,
-        ),
-        bottomNavigationBar: _DashboardBottomNav(
-          currentIndex: shellController.currentIndex.value,
-          onTap: shellController.changeTab,
-        ),
-      );
+        return PopScope(
+          canPop: currentIndex == 0,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && currentIndex != 0) {
+              shellController.changeTab(0);
+            }
+          },
+          child: Scaffold(
+            body: IndexedStack(
+              index: currentIndex,
+              children: pages,
+            ),
+            bottomNavigationBar: _DashboardBottomNav(
+              currentIndex: currentIndex,
+              onTap: shellController.changeTab,
+            ),
+          ),
+        );
       },
     );
   }

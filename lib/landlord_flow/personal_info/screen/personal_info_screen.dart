@@ -461,7 +461,7 @@ class PersonalInfoScreen extends StatelessWidget {
         ),
         const SizedBox(height: 28),
         Text(
-          'Upload Required Documents',
+          'Upload Required Documents *',
           style: TextStyle(
             color: AppColor.blackColor,
             fontSize: 14,
@@ -658,7 +658,7 @@ class PersonalInfoScreen extends StatelessWidget {
             else
               InkWell(
                 onTap: c.stripeOnboardingInProgress.value
-                    ? c.checkStripeStatus
+                    ? () => c.checkStripeStatus(showFeedback: true)
                     : c.startStripeOnboarding,
                 child: Container(
                   padding: const EdgeInsets.symmetric(

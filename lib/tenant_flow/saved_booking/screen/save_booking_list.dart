@@ -19,20 +19,10 @@ class SaveBookingList extends StatelessWidget {
       ? Get.find<SaveBookingListController>()
       : Get.put(SaveBookingListController(), permanent: true);
 
-  // Scroll controller for pagination
-  final ScrollController _scrollController = ScrollController();
-
   @override
   Widget build(BuildContext context) {
     final c = controller;
 
-    // Attach scroll listener once
-    _scrollController.addListener(() {
-      if (_scrollController.position.pixels >=
-          _scrollController.position.maxScrollExtent - 200) {
-        c.getWishListApi(loadMore: true);
-      }
-    });
     return Scaffold(
       backgroundColor: const Color(0xffF9FAFB),
       body: Column(
@@ -40,33 +30,56 @@ class SaveBookingList extends StatelessWidget {
           _buildHeader(context),
           Expanded(
             child: Obx(() {
-              if (c.wishlistItemsApi.isEmpty) {
+              if (c.isLoading.value && c.wishlistItemsApi.isEmpty) {
                 return Center(
-                  child: Text(
-                    'No saved properties yet',
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
-                      color: const Color(0xff7E7E7E),
-                    ),
+                  child: CircularProgressIndicator(
+                    color: AppColor.primaryColor,
+                    strokeWidth: 3,
                   ),
                 );
               }
-              return ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                // itemCount: c.wishlistItems.length,
-                itemCount:
-                    c.wishlistItemsApi.length + (c.isLoadingMore.value ? 1 : 0),
-                separatorBuilder: (_, __) => const SizedBox(height: 16),
-                itemBuilder: (_, index) {
-                  if (index == c.wishlistItemsApi.length) {
-                    return const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 16),
-                      child: Center(child: CircularProgressIndicator()),
-                    );
-                  }
+              return RefreshIndicator(
+                strokeWidth: 2,
+                color: AppColor.primaryColor,
+                onRefresh: () => c.getWishListApi(),
+                child: c.wishlistItemsApi.isEmpty
+                    ? ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: [
+                          SizedBox(
+                            height: MediaQuery.of(context).size.height * 0.7,
+                            child: Center(
+                              child: Text(
+                                'No saved properties yet',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 13,
+                                  color: const Color(0xff7E7E7E),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    : ListView.separated(
+                        controller: c.scrollController,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                        // itemCount: c.wishlistItems.length,
+                        itemCount:
+                            c.wishlistItemsApi.length +
+                            (c.isLoadingMore.value ? 1 : 0),
+                        separatorBuilder: (_, __) => const SizedBox(height: 16),
+                        itemBuilder: (_, index) {
+                          if (index == c.wishlistItemsApi.length) {
+                            return const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 16),
+                              child: Center(child: CircularProgressIndicator()),
+                            );
+                          }
 
-                  return _wishlistCard(c, c.wishlistItemsApi[index]);
-                },
+                          return _wishlistCard(c, c.wishlistItemsApi[index]);
+                        },
+                      ),
               );
             }),
           ),
@@ -112,7 +125,6 @@ class SaveBookingList extends StatelessWidget {
     return GestureDetector(
       onTap: () {
         // Navigate to detail screen with listingId
-
       },
       child: Container(
         decoration: const BoxDecoration(),
@@ -123,7 +135,7 @@ class SaveBookingList extends StatelessWidget {
             Stack(
               children: [
                 InkWell(
-                  onTap: (){
+                  onTap: () {
                     c.onPropertyTapNew(item.listingId.toString());
                     // Get.to(
                     //       () => TenantPropertyDetailScreen(),
@@ -206,22 +218,21 @@ class SaveBookingList extends StatelessWidget {
                   right: 10,
                   child: /*Obx(
                     () =>*/ GestureDetector(
-                      onTap: () {
-                        c.addFavoritesListing(item.listingId.toString());
-                      },
-                      child: /*item.favCount == 1
-                          ? */
-                      SvgPicture.asset(
-                              ProjectImages.likeTrendingStay,
-                              width: 22,
-                              height: 22,
-                            )
-                          // : SvgPicture.asset(
-                          //     ProjectImages.disLike,
-                          //     width: 22,
-                          //     height: 22,
-                          //   ),
+                    onTap: () {
+                      c.addFavoritesListing(item.listingId.toString());
+                    },
+                    child: /*item.favCount == 1
+                          ? */ SvgPicture.asset(
+                      ProjectImages.likeTrendingStay,
+                      width: 22,
+                      height: 22,
                     ),
+                    // : SvgPicture.asset(
+                    //     ProjectImages.disLike,
+                    //     width: 22,
+                    //     height: 22,
+                    //   ),
+                  ),
                   /*),*/
                 ),
                 /*Positioned(
@@ -240,7 +251,7 @@ class SaveBookingList extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
               child: InkWell(
-                onTap: (){
+                onTap: () {
                   c.onPropertyTapNew(item.listingId.toString());
                 },
                 child: Column(
@@ -261,9 +272,14 @@ class SaveBookingList extends StatelessWidget {
                         const Spacer(),
                         if (item.purpose == 'sale')
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
-                              color: AppColor.primaryColor.withValues(alpha: 0.1),
+                              color: AppColor.primaryColor.withValues(
+                                alpha: 0.1,
+                              ),
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(

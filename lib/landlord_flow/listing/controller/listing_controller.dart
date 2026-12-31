@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:stay_prime/landlord_flow/add_listing/controller/add_listing_submitted_controller.dart';
 import 'package:stay_prime/landlord_flow/add_listing/screen/add_listing_basic_screen.dart';
 import 'package:stay_prime/landlord_flow/listing/screen/listing_detail_screen.dart';
 import 'package:stay_prime/tenant_flow/subscription/screen/tenant_subscription_screen.dart';
@@ -258,7 +259,10 @@ class ListingController extends GetxController {
     selectedSort.value = selectedSort.value == 'Newest' ? 'Oldest' : 'Newest';
   }
 
-  void onAddNew()              => Get.to(() => AddListingBasicScreen());
+  void onAddNew() {
+    AddListingSubmittedController.clearListingFlowControllers();
+    Get.to(() => AddListingBasicScreen());
+  }
   void onView(String id)       => Get.to(() => ListingDetailScreen(),
       arguments: {'id': id});
   void onEdit(String id) async {
@@ -299,6 +303,7 @@ class ListingController extends GetxController {
         final listingData = responseData['data'];
 
         print('listingData===$listingData');
+        AddListingSubmittedController.clearListingFlowControllers();
         // Navigate to edit flow with listing data
         Get.to(
           () => AddListingBasicScreen(),

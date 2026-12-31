@@ -165,7 +165,7 @@ class BookingBottomController extends GetxController {
     final url = images.first.imageUrl ?? '';
     if (url.isEmpty) return ProjectImages.propertyImg;
     if (url.startsWith('http')) return url;
-    return AppConstant.baseUrl + url;
+    return AppConstant.imageUrl + url;
   }
 
   String rentLabel(Items item) {

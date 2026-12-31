@@ -10,12 +10,23 @@ import 'package:stay_prime/utils/app_color.dart';
 import 'package:stay_prime/utils/common_button.dart';
 import 'package:stay_prime/utils/images.dart';
 
-class AddListingBasicScreen extends StatelessWidget {
+class AddListingBasicScreen extends StatefulWidget {
   AddListingBasicScreen({super.key});
 
-  final AddListingBasicController controller = Get.put(
-    AddListingBasicController(),
-  );
+  @override
+  State<AddListingBasicScreen> createState() => _AddListingBasicScreenState();
+}
+
+class _AddListingBasicScreenState extends State<AddListingBasicScreen> {
+  late final AddListingBasicController controller;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = Get.isRegistered<AddListingBasicController>()
+        ? Get.find<AddListingBasicController>()
+        : Get.put(AddListingBasicController());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -100,7 +111,7 @@ class AddListingBasicScreen extends StatelessWidget {
                   const SizedBox(height: 20),
                   addListingLabeledField(
                     label: 'About you',
-                    optionalTag: '(Optional)',
+                    // optionalTag: '(Optional)',
                     child: Stack(
                       children: [
                         TextField(

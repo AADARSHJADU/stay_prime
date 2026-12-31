@@ -52,11 +52,15 @@ class AddListingPropertyDetailsController extends GetxController {
   // final Rx<DateTime> availableFrom = DateTime(2024, 5, 25).obs;
   Rx<DateTime> availableFrom = DateTime.now().obs;
 
-  bool get isSale {
-    try {
-      return Get.find<AddListingBasicController>().isSale;
-    } catch (_) {
-      return false;
+  final RxString purpose = 'rent'.obs;
+
+  bool get isSale => purpose.value == 'sale';
+
+  void _syncPurposeFromBasic() {
+    if (Get.isRegistered<AddListingBasicController>()) {
+      final basic = Get.find<AddListingBasicController>();
+      purpose.value = basic.purpose.value;
+      ever<String>(basic.purpose, (val) => purpose.value = val);
     }
   }
 
@@ -250,18 +254,14 @@ class AddListingPropertyDetailsController extends GetxController {
 
   @override
   void onClose() {
-    areaController.dispose();
-    rentController.dispose();
-    depositController.dispose();
-    salePriceController.dispose();
-    titleSurveyController.dispose();
-    videoUrlController.dispose();
+    // Route transition animations may still read TextEditingControllers briefly during pop/offAll.
     super.onClose();
   }
   
   @override
   void onInit() {
     super.onInit();
+    _syncPurposeFromBasic();
     landlordAmenities();
     _checkEditMode();
   }
@@ -272,6 +272,11 @@ class AddListingPropertyDetailsController extends GetxController {
       final listingData = args['listingData'];
       
       if (listingData != null) {
+        final listingPurpose = listingData['purpose']?.toString().toLowerCase();
+        if (listingPurpose == 'sale' || listingPurpose == 'rent') {
+          purpose.value = listingPurpose!;
+        }
+
         // Pre-populate property detail fields
         areaController.text = listingData['propertyArea']?.toString() ?? '';
         rentController.text = listingData['rentPrice']?.toString() ?? '';

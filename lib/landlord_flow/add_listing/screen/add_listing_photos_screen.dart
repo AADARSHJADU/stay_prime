@@ -12,10 +12,23 @@ import 'package:stay_prime/utils/app_color.dart';
 import 'package:stay_prime/utils/app_constant.dart';
 import 'package:stay_prime/utils/common_button.dart';
 import 'package:stay_prime/utils/images.dart';
-class AddListingPhotosScreen extends StatelessWidget {
+class AddListingPhotosScreen extends StatefulWidget {
   AddListingPhotosScreen({super.key});
 
-  final AddListingPhotosController controller = Get.put(AddListingPhotosController());
+  @override
+  State<AddListingPhotosScreen> createState() => _AddListingPhotosScreenState();
+}
+
+class _AddListingPhotosScreenState extends State<AddListingPhotosScreen> {
+  late final AddListingPhotosController controller;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = Get.isRegistered<AddListingPhotosController>()
+        ? Get.find<AddListingPhotosController>()
+        : Get.put(AddListingPhotosController());
+  }
 
   @override
   Widget build(BuildContext context) {

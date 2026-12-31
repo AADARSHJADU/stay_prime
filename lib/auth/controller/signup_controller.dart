@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:stay_prime/auth/controller/login_controller.dart';
 import 'package:stay_prime/auth/screens/login_screen.dart';
 import 'package:stay_prime/tenant_flow/core/tenant_access_guard.dart';
 import 'package:stay_prime/tenant_flow/core/tenant_session_service.dart';
@@ -101,6 +102,38 @@ class SignupController extends GetxController {
     isLoading.value = false;
   }
 
+  Future<void> handleRegisterSuccess(
+    RegistrationModel registrationModel,
+    SharedPreferences prefs,
+    String? whichLogin,
+  ) async {
+    await prefs.setString("userName", registrationModel.data?.name ?? '');
+    await prefs.setString("userEmail", registrationModel.data?.email ?? '');
+    await prefs.setString("userId", registrationModel.data?.id.toString() ?? '');
+    await prefs.setString("userRole", registrationModel.data?.role ?? '');
+
+    if (Get.isRegistered<LoginController>()) {
+      final loginController = Get.find<LoginController>();
+      loginController.emailController.clear();
+      loginController.passwordController.clear();
+      Get.closeAllSnackbars();
+      Get.back();
+    } else {
+      Get.off(
+        () => LoginScreen(),
+        arguments: {'whichLogin': whichLogin},
+      );
+    }
+
+    Get.snackbar(
+      'Success',
+      registrationModel.message ?? 'Registration successful!',
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: Colors.green,
+      colorText: Colors.white,
+    );
+  }
+
   ///Register API
   Future<void> registerApi(
       String name, String mobile, String email, String password) async {
@@ -140,37 +173,11 @@ class SignupController extends GetxController {
         RegistrationModel registrationModel =
             RegistrationModel.fromJson(jsonDecode(response.body));
 
-        await prefs.setBool("isLoggedIn", true);
-        await prefs.setString("userName", registrationModel.data?.name ?? '');
-        await prefs.setString("userEmail", registrationModel.data?.email ?? '');
-        await prefs.setString("userId", registrationModel.data?.id.toString() ?? '');
-        await prefs.setString("userRole", registrationModel.data?.role ?? '');
-
-        Get.snackbar(
-          'Success',
-          registrationModel.message ?? 'Registration successful!',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.green,
-          colorText: Colors.white,
+        await handleRegisterSuccess(
+          registrationModel,
+          prefs,
+          whichLogin,
         );
-
-        if (whichLogin == '1') {
-          Get.off(() => LoginScreen(),arguments: {
-            'whichLogin': whichLogin,
-          },);
-          // Tenant flow
-          // await TenantSessionService.to.setLoggedIn(true);
-          // Get.back();
-          //
-          // if (TenantSessionService.to.hasPendingAction) {
-          //   await TenantAccessGuard.resumePendingAction();
-          // }
-        } else {
-          // Landlord flow - go to login screen
-          Get.off(() => LoginScreen(),arguments: {
-          'whichLogin': whichLogin,
-          },);
-        }
       } else {
         final responseData = jsonDecode(response.body);
         Get.snackbar(

@@ -598,7 +598,7 @@ class DashboardScreen extends StatelessWidget {
                 label: 'Total Listings',
                 count: '${c.totalListings}',
                 onTap: (){
-                  Get.to(()=> ListingScreen());
+                  Get.to(()=> ListingScreen(showBackButton: true));
                 }
               ),
             ),
@@ -612,7 +612,7 @@ class DashboardScreen extends StatelessWidget {
                 label: 'Inquires',
                 count: '${c.inquiriesCount.value}',
                 onTap: (){
-                  Get.to(()=> InquiresScreen());
+                  Get.to(()=> InquiresScreen(showBackButton: true));
                 }
               ),
             ),
@@ -626,7 +626,7 @@ class DashboardScreen extends StatelessWidget {
                 label: 'Profile Views',
                 count: '${c.profileViews.value}',
                 onTap: (){
-                  Get.to(()=> ProfileScreen());
+                  Get.to(()=> ProfileScreen(showBackButton: true));
                 }
               ),
             ),

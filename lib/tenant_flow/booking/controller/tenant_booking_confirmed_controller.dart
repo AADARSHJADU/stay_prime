@@ -5,6 +5,8 @@ import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stay_prime/tenant_flow/booking/model/tenant_booking_args.dart';
+import 'package:stay_prime/tenant_flow/bottom_nav/controller/tenant_bottom_controller.dart';
+import 'package:stay_prime/tenant_flow/bottom_nav/screen/tenant_bottom_nav_screen.dart';
 import 'package:stay_prime/tenant_flow/core/tenant_access_guard.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -97,7 +99,17 @@ class TenantBookingConfirmedController extends GetxController {
 
 
   void viewMyBookings() {
-    Get.snackbar('Bookings', 'My bookings — coming soon', snackPosition: SnackPosition.BOTTOM);
+    if (Get.isRegistered<TenantBottomController>()) {
+      Get.find<TenantBottomController>()
+          .changeTab(TenantAccessGuard.bookingTabIndex);
+      Get.until((route) => route.isFirst);
+      return;
+    }
+    Get.offAll(() => TenantBottomNavScreen());
+    if (Get.isRegistered<TenantBottomController>()) {
+      Get.find<TenantBottomController>()
+          .changeTab(TenantAccessGuard.bookingTabIndex);
+    }
   }
 
   Future<void> fetchListingDetail(String listingId ) async {

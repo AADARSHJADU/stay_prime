@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:stay_prime/landlord_flow/add_listing/controller/add_listing_submitted_controller.dart';
 import 'package:stay_prime/landlord_flow/add_listing/screen/add_listing_basic_screen.dart';
 import 'package:stay_prime/landlord_flow/dashboard/model/landlord_overview_model.dart';
 import 'package:stay_prime/landlord_flow/profile/help_support/screen/help_support_screen.dart';
@@ -53,6 +54,7 @@ class DashboardController extends GetxController {
   // int get totalListings => myListings.length;
 
   void onAddNewListing() {
+    AddListingSubmittedController.clearListingFlowControllers();
     Get.to(() => AddListingBasicScreen());
   }
 

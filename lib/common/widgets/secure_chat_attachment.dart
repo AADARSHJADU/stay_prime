@@ -210,10 +210,12 @@ class _SecureChatAttachmentState extends State<SecureChatAttachment> {
         child: Center(
           child: _failed
               ? IconButton(
-                  icon: const Icon(Icons.refresh),
+                  icon: const Icon(Icons.image_not_supported),
                   onPressed: _fetchBytes,
                 )
-              : const Icon(Icons.image_outlined, color: Colors.grey),
+              : InkWell(
+              onTap: _fetchBytes,
+              child: const Icon(Icons.refresh, color: Colors.grey)),
         ),
       );
     }
@@ -236,7 +238,7 @@ class _SecureChatAttachmentState extends State<SecureChatAttachment> {
             Icon(
               Icons.insert_drive_file_outlined,
               size: 20,
-              color: widget.isMe ? Colors.white : AppColor.primaryColor,
+              color: widget.isMe ? AppColor.textColor : AppColor.primaryColor,
             ),
             const SizedBox(width: 8),
             Flexible(
@@ -247,7 +249,7 @@ class _SecureChatAttachmentState extends State<SecureChatAttachment> {
                 style: GoogleFonts.poppins(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
-                  color: widget.isMe ? Colors.white : AppColor.textColor,
+                  color: widget.isMe ? AppColor.textColor : AppColor.textColor,
                 ),
               ),
             ),
@@ -258,13 +260,13 @@ class _SecureChatAttachmentState extends State<SecureChatAttachment> {
                     height: 16,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: widget.isMe ? Colors.white : AppColor.primaryColor,
+                      color: widget.isMe ? AppColor.textColor : AppColor.primaryColor,
                     ),
                   )
                 : Icon(
                     Icons.download_outlined,
                     size: 18,
-                    color: widget.isMe ? Colors.white : AppColor.primaryColor,
+                    color: widget.isMe ? AppColor.textColor : AppColor.primaryColor,
                   ),
           ],
         ),

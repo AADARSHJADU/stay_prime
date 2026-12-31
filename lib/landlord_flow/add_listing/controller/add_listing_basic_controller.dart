@@ -55,6 +55,72 @@ class AddListingBasicController extends GetxController {
   final RxBool isEditMode = false.obs;
   final RxString editListingId = "".obs;
 
+  String get resolvedPropertyTypeName {
+    final direct = selectedPropertyTypeName.value.trim();
+    if (direct.isNotEmpty) return direct;
+    final id = selectedPropertyTypeId.value;
+    if (id != null) {
+      for (final item in propertyTypes) {
+        if (item.id == id && (item.name ?? '').trim().isNotEmpty) {
+          return item.name!.trim();
+        }
+      }
+    }
+    return '';
+  }
+
+  String get resolvedListingTypeName {
+    final direct = selectedListingTypeName.value.trim();
+    if (direct.isNotEmpty) return direct;
+    final id = selectedListingTypeId.value;
+    if (id != null) {
+      for (final item in listingTypes) {
+        if (item.id == id && (item.name ?? '').trim().isNotEmpty) {
+          return item.name!.trim();
+        }
+      }
+    }
+    return '';
+  }
+
+  void syncPropertyTypeSelection() {
+    if (propertyTypes.isEmpty) return;
+    final currentId = selectedPropertyTypeId.value;
+    PropertyTypeDataModel matched = propertyTypes.first;
+    if (currentId != null) {
+      for (final item in propertyTypes) {
+        if (item.id == currentId) {
+          matched = item;
+          break;
+        }
+      }
+    }
+    selectedPropertyTypeId.value = matched.id;
+    final name = (matched.name ?? '').trim();
+    if (name.isNotEmpty || selectedPropertyTypeName.value.trim().isEmpty) {
+      selectedPropertyTypeName.value = name;
+    }
+  }
+
+  void syncListingTypeSelection() {
+    if (listingTypes.isEmpty) return;
+    final currentId = selectedListingTypeId.value;
+    ListingTypeDataModel matched = listingTypes.first;
+    if (currentId != null) {
+      for (final item in listingTypes) {
+        if (item.id == currentId) {
+          matched = item;
+          break;
+        }
+      }
+    }
+    selectedListingTypeId.value = matched.id;
+    final name = (matched.name ?? '').trim();
+    if (name.isNotEmpty || selectedListingTypeName.value.trim().isEmpty) {
+      selectedListingTypeName.value = name;
+    }
+  }
+
   static const int aboutMaxLength = 200;
 
   final RxString selectedStayType = 'Long Stay'.obs;
@@ -89,7 +155,6 @@ class AddListingBasicController extends GetxController {
         // Pre-populate fields
         propertyTitleController.text = listingData['title'] ?? '';
         aboutController.text = listingData['about'] ?? '';
-        selectedListingTypeName.value = listingData['stayType'] ?? '';
         print('listingData==$listingData');
 
         if(listingData['stayType']=='short_stay'){
@@ -107,14 +172,20 @@ class AddListingBasicController extends GetxController {
           sellerType.value = listingSeller;
         }
 
-        // Wait for API data to load first
-        Future.delayed(const Duration(milliseconds: 500), () {
-          selectedPropertyTypeId.value = listingData['propertyTypeId'];
-          selectedPropertyTypeName.value = listingData['propertyType']?['name'] ?? '';
-          
-          selectedListingTypeId.value = listingData['listingTypeId'];
-          selectedListingTypeName.value = listingData['listingType']?['name'] ?? '';
-        });
+        selectedPropertyTypeId.value = listingData['propertyTypeId'] is int
+            ? listingData['propertyTypeId'] as int
+            : int.tryParse(listingData['propertyTypeId']?.toString() ?? '');
+        selectedPropertyTypeName.value =
+            listingData['propertyType']?['name']?.toString() ?? '';
+
+        selectedListingTypeId.value = listingData['listingTypeId'] is int
+            ? listingData['listingTypeId'] as int
+            : int.tryParse(listingData['listingTypeId']?.toString() ?? '');
+        selectedListingTypeName.value =
+            listingData['listingType']?['name']?.toString() ?? '';
+
+        syncPropertyTypeSelection();
+        syncListingTypeSelection();
       }
     }
   }
@@ -132,19 +203,30 @@ class AddListingBasicController extends GetxController {
 
   void selectPropertyType(int id, String? name) {
     selectedPropertyTypeId.value = id;
-    selectedPropertyTypeName.value = name!;
+    selectedPropertyTypeName.value = (name ?? '').trim();
   }
 
   void selectListingType(int id, String? name) {
     selectedListingTypeId.value = id;
-    selectedListingTypeName.value = name!;
+    selectedListingTypeName.value = (name ?? '').trim();
   }
 
   void onNext() {
+    syncPropertyTypeSelection();
+    syncListingTypeSelection();
+
     if (propertyTitleController.text.trim().isEmpty) {
       Get.snackbar(
         'Property Title',
         'Please enter a property title',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return;
+    }
+    if (aboutController.text.trim().isEmpty) {
+      Get.snackbar(
+        'About you',
+        'Please enter a about you',
         snackPosition: SnackPosition.BOTTOM,
       );
       return;
@@ -202,10 +284,7 @@ class AddListingBasicController extends GetxController {
         PropertyTypeModel.fromJson(jsonDecode(response.body));
 
         propertyTypes.assignAll(model.data ?? []);
-
-        if (propertyTypes.isNotEmpty) {
-          selectedPropertyTypeId.value = propertyTypes.first.id;
-        }
+        syncPropertyTypeSelection();
 
       } else {
         final responseData = jsonDecode(response.body);
@@ -239,13 +318,7 @@ class AddListingBasicController extends GetxController {
         ListingTypeModel.fromJson(jsonDecode(response.body));
 
         listingTypes.assignAll(model.data ?? []);
-
-        // 🔥 IMPORTANT FIX
-        if (listingTypes.isNotEmpty) {
-          Future.delayed(Duration.zero, () {
-            selectedListingTypeId.value = listingTypes.first.id;
-          });
-        }
+        syncListingTypeSelection();
       }
     } catch (e) {
       debugPrint("Error landlordListingType: $e");

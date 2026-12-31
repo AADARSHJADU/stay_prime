@@ -247,6 +247,7 @@ void getLogin(String whichLogin)async{
           await session.setLoggedIn(true);
 
           // Navigate to tenant dashboard
+          Get.closeAllSnackbars();
           if (session.hasPendingAction) {
             if (Get.key.currentState?.canPop() ?? false) {
               Get.back();

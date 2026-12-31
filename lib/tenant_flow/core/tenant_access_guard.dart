@@ -19,6 +19,7 @@ class TenantAccessGuard {
   static TenantSessionService get _session => TenantSessionService.to;
 
   static const int profileTabIndex = 4;
+  static const int savedTabIndex = 3;
   static const int chatTabIndex = 2;
   static const int bookingTabIndex = 1;
 

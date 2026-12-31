@@ -7,7 +7,6 @@ import 'package:intl/intl.dart';
 import 'package:stay_prime/landlord_flow/profile/help_support/screen/help_support_screen.dart';
 import 'package:stay_prime/tenant_flow/booking/controller/tenant_booking_confirmed_controller.dart';
 import 'package:stay_prime/tenant_flow/booking/widgets/tenant_booking_property_card.dart';
-import 'package:stay_prime/tenant_flow/booking_bottom/screen/booking_bottom.dart';
 import 'package:stay_prime/tenant_flow/dashboard/screen/tenant_home_screen.dart';
 import 'package:stay_prime/utils/app_color.dart';
 import 'package:stay_prime/utils/app_constant.dart';
@@ -201,10 +200,7 @@ class TenantBookingConfirmedScreen extends StatelessWidget {
                       children: [
                         Expanded(
                           child: InkWell(
-                            onTap: () {
-                              Get.to(() => BookingBottom());
-                              // Get.offAll(() => BookingBottom());
-                            },
+                            onTap: c.viewMyBookings,
                             child: Container(
                               padding: EdgeInsets.symmetric(vertical: 14),
                               decoration: BoxDecoration(

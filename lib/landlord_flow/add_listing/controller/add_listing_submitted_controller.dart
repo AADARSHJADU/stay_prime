@@ -34,6 +34,7 @@ class AddListingSubmittedController extends GetxController {
 
   void goToDashboard() {
     _applyListingToDashboard();
+    clearListingFlowControllers();
     Get.offAll(() => MainShellScreen());
   }
 
@@ -49,11 +50,14 @@ class AddListingSubmittedController extends GetxController {
   }
 
   void addAnotherListing() {
-    _clearListingFlowControllers();
-    Get.offAll(() => AddListingBasicScreen());
+    clearListingFlowControllers();
+    Get.offUntil(
+      GetPageRoute(page: () => AddListingBasicScreen()),
+      (route) => route.isFirst,
+    );
   }
 
-  void _clearListingFlowControllers() {
+  static void clearListingFlowControllers() {
     if (Get.isRegistered<AddListingReviewController>()) {
       Get.delete<AddListingReviewController>(force: true);
     }

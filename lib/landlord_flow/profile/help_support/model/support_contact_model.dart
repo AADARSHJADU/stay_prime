@@ -91,14 +91,19 @@ class SupportContactModel {
   });
 
   factory SupportContactModel.fromJson(Map<String, dynamic> json) {
+    final rawData = json['data'];
+    SupportContactData? parsedData;
+    if (rawData is Map<String, dynamic>) {
+      parsedData = SupportContactData.fromJson(rawData);
+    } else if (rawData is Map) {
+      parsedData = SupportContactData.fromJson(
+        Map<String, dynamic>.from(rawData),
+      );
+    }
     return SupportContactModel(
-      success: json['success'],
-      message: json['message'],
-      data: json['data'] != null
-          ? SupportContactData.fromJson(
-        json['data'] as Map<String, dynamic>,
-      )
-          : null,
+      success: json['success'] is bool ? json['success'] as bool : null,
+      message: json['message']?.toString(),
+      data: parsedData,
     );
   }
 }
@@ -124,23 +129,43 @@ class SupportContactData {
 
   factory SupportContactData.fromJson(Map<String, dynamic> json) {
     return SupportContactData(
-      id: json['id'],
-      phoneHeaderTitle: json['phoneHeaderTitle'],
-      phoneHeaderSubtitle: json['phoneHeaderSubtitle'],
-      emailTitle: json['emailTitle'],
-      emailSubtitle: json['emailSubtitle'],
-      emailAddress: json['emailAddress'],
-
-      phones: json['phones'] != null
-          ? (json['phones'] as List)
-          .map(
-            (e) => SupportPhone.fromJson(
-          e as Map<String, dynamic>,
-        ),
-      )
-          .toList()
-          : [],
+      id: json['id'] is int
+          ? json['id'] as int
+          : int.tryParse(json['id']?.toString() ?? ''),
+      phoneHeaderTitle: json['phoneHeaderTitle']?.toString(),
+      phoneHeaderSubtitle: json['phoneHeaderSubtitle']?.toString(),
+      emailTitle: json['emailTitle']?.toString(),
+      emailSubtitle: json['emailSubtitle']?.toString(),
+      emailAddress: json['emailAddress']?.toString(),
+      phones: _parsePhones(json['phones']),
     );
+  }
+
+  static List<SupportPhone> _parsePhones(dynamic rawPhones) {
+    if (rawPhones == null) return const [];
+
+    dynamic decoded = rawPhones;
+    if (rawPhones is String) {
+      final trimmed = rawPhones.trim();
+      if (trimmed.isEmpty) return const [];
+      try {
+        decoded = jsonDecode(trimmed);
+      } catch (_) {
+        return const [];
+      }
+    }
+
+    if (decoded is! List) return const [];
+
+    final result = <SupportPhone>[];
+    for (final item in decoded) {
+      if (item is Map<String, dynamic>) {
+        result.add(SupportPhone.fromJson(item));
+      } else if (item is Map) {
+        result.add(SupportPhone.fromJson(Map<String, dynamic>.from(item)));
+      }
+    }
+    return result;
   }
 }
 
@@ -155,8 +180,8 @@ class SupportPhone {
 
   factory SupportPhone.fromJson(Map<String, dynamic> json) {
     return SupportPhone(
-      number: json['number'],
-      label: json['label'],
+      number: json['number']?.toString(),
+      label: json['label']?.toString(),
     );
   }
 }

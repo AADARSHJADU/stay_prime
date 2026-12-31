@@ -952,6 +952,25 @@ ${AppConstant.baseUrl}${AppConstant.tenantListings}/${c.listingDetail.value!.lis
                       width: 13,
                       height: 15,
                       color: AppColor.textColor,
+                      placeholderBuilder: (_) => const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: Center(
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
+
+                      errorBuilder: (context, error, stackTrace) {
+                        return  SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: Icon(
+                            Icons.image_not_supported,
+                            size: 18,
+                            color: AppColor.textColor,
+                          ),
+                        );
+                      },
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -1314,12 +1333,14 @@ ${AppConstant.baseUrl}${AppConstant.tenantListings}/${c.listingDetail.value!.lis
                           SizedBox(width: 20),
                           InkWell(
                             onTap: () {
+                              if (item.owner == null) return;
                               controller.viewLandlordProfile(
-                                int.parse(item.owner!.id.toString()),
-                                item.owner!.name.toString(),
-                                item.owner!.profilePicUrl.toString(),
-                                item.owner!.email.toString(),
-                                item.owner!.mobile.toString(),
+                                int.tryParse(item.owner?.id?.toString() ?? '') ??
+                                    0,
+                                item.owner?.name ?? '',
+                                item.owner?.profilePicUrl ?? '',
+                                item.owner?.email ?? '',
+                                item.owner?.mobile ?? '',
                               );
 
                               // Get.to(() => ProfileScreen(

@@ -109,10 +109,7 @@ class AddListingLocationController extends GetxController {
 
   @override
   void onClose() {
-    addressLine1Controller.dispose();
-    addressLine2Controller.dispose();
-    cityController.dispose();
-    pincodeController.dispose();
+    // Route transition animations may still read TextEditingControllers briefly during pop/offAll.
     super.onClose();
   }
 }

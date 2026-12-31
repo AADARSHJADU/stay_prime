@@ -6,8 +6,6 @@ import 'package:stay_prime/landlord_flow/profile/help_support/controller/help_su
 import 'package:stay_prime/utils/app_color.dart';
 import 'package:stay_prime/utils/images.dart';
 
-import '../controller/customer_services_controller.dart';
-
 class TenantHelpSupportScreen extends StatelessWidget {
   TenantHelpSupportScreen({super.key});
 
@@ -321,7 +319,18 @@ class _ContactTab extends StatelessWidget {
 
           /// Customer Service Content
           if (controller.showCustomerService.value)
-            CustomerServicesView(controller: controller),
+            Obx(() {
+              if (controller.isLoading.value &&
+                  controller.supportData.value == null) {
+                return Center(
+                  child: CircularProgressIndicator(
+                    color: AppColor.primaryColor,
+                    strokeWidth: 3,
+                  ),
+                );
+              }
+              return CustomerServicesView(controller: controller);
+            }),
         ],
       );
     });
@@ -337,46 +346,26 @@ class CustomerServicesView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = Get.put(CustomerServicesController());
+    final c = controller;
 
-    return Column(
-      children: [
+    return Obx(() {
+      final _ = c.supportData.value;
+      return Column(
+        children: [
+          const SizedBox(height: 16),
 
-        /// Back Button
-        // Align(
-        //   alignment: Alignment.centerLeft,
-        //   child: InkWell(
-        //     onTap: controller.closeCustomerServices,
-        //     child: Row(
-        //       mainAxisSize: MainAxisSize.min,
-        //       children: [
-        //         const Icon(Icons.arrow_back_ios, size: 16),
-        //         const SizedBox(width: 4),
-        //         Text(
-        //           'Back',
-        //           style: GoogleFonts.poppins(
-        //             fontSize: 13,
-        //             fontWeight: FontWeight.w500,
-        //           ),
-        //         ),
-        //       ],
-        //     ),
-        //   ),
-        // ),
+          _greetingCard(),
 
-        const SizedBox(height: 16),
+          const SizedBox(height: 12),
 
-        _greetingCard(),
+          _callSupportCard(c),
 
-        const SizedBox(height: 12),
+          const SizedBox(height: 12),
 
-        _callSupportCard(c),
-
-        const SizedBox(height: 12),
-
-        _emailSupportCard(c),
-      ],
-    );
+          _emailSupportCard(c),
+        ],
+      );
+    });
   }
 
   Widget _greetingCard() {
@@ -420,7 +409,7 @@ class CustomerServicesView extends StatelessWidget {
     );
   }
 
-  Widget _callSupportCard(CustomerServicesController c) {
+  Widget _callSupportCard(HelpSupportController c) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -462,7 +451,7 @@ class CustomerServicesView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Call Support',
+                      c.supportData.value?.phoneHeaderTitle ?? '',
                       style: GoogleFonts.poppins(
                         color: AppColor.textColor,
                         fontSize: 14,
@@ -471,7 +460,7 @@ class CustomerServicesView extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Talk to our support team.',
+                      c.supportData.value?.phoneHeaderSubtitle ?? '',
                       style: GoogleFonts.poppins(
                         color: const Color(0xff242424),
                         fontSize: 11,
@@ -499,11 +488,11 @@ class CustomerServicesView extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          ...c.phoneLines.map(
+          ...(c.supportData.value?.phones ?? []).map(
                 (line) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: InkWell(
-                // onTap: () => c.callNumber(line.number),
+                onTap: () => c.callNumber(line.number ?? ''),
                 child: Row(
                   children: [
                     Container(
@@ -527,7 +516,7 @@ class CustomerServicesView extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            line.number,
+                            line.number ?? '',
                             style: GoogleFonts.poppins(
                               color: AppColor.primaryColor,
                               decoration: TextDecoration.underline,
@@ -537,7 +526,7 @@ class CustomerServicesView extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            line.label,
+                            line.label ?? '',
                             style: GoogleFonts.poppins(
                               color: AppColor.blackColor,
                               fontSize: 11,
@@ -557,7 +546,7 @@ class CustomerServicesView extends StatelessWidget {
     );
   }
 
-  Widget _emailSupportCard(CustomerServicesController c) {
+  Widget _emailSupportCard(HelpSupportController c) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -597,7 +586,7 @@ class CustomerServicesView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Send us an Email',
+                      c.supportData.value?.emailTitle ?? '',
                       style: GoogleFonts.poppins(
                         color: AppColor.textColor,
                         fontSize: 14,
@@ -605,7 +594,7 @@ class CustomerServicesView extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'We usually reply within a few hours.',
+                      c.supportData.value?.emailSubtitle ?? '',
                       style: GoogleFonts.poppins(
                         color: const Color(0xff242424),
                         fontSize: 11,
@@ -628,7 +617,7 @@ class CustomerServicesView extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    c.supportEmail,
+                    c.supportData.value?.emailAddress ?? '',
                     style: GoogleFonts.poppins(
                       color: Color(0xff242424),
                       fontSize: 12,
@@ -637,7 +626,12 @@ class CustomerServicesView extends StatelessWidget {
                   ),
                 ),
                 InkWell(
-                  onTap: c.copyEmail,
+                  onTap: () {
+                    final email = c.supportData.value?.emailAddress ?? '';
+                    if (email.isNotEmpty) {
+                      c.copyEmail(email);
+                    }
+                  },
                   child: SvgPicture.asset(ProjectImages.copyEmail,width: 12,height: 12,)
                 ),
               ],

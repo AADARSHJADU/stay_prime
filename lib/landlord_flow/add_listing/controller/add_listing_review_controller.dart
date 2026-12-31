@@ -50,21 +50,9 @@ class AddListingReviewController extends GetxController {
       Get.find<AddListingPropertyDetailsController>();
   AddListingPhotosController get photos => Get.find<AddListingPhotosController>();
 
-  String get propertyTypeLabel => basic.selectedPropertyTypeName.value;/*{
-    switch (basic.propertyType.value) {
-      case PropertyTypeOption.apartment:
-        return 'Apartment';
-      case PropertyTypeOption.house:
-        return 'House';
-      case PropertyTypeOption.room:
-        return 'Room';
-      case PropertyTypeOption.pgBeds:
-        return "PG's & Beds";
-    }
-  }*/
+  String get propertyTypeLabel => basic.resolvedPropertyTypeName;
 
-
-  String get listingTypeLabel => basic.selectedListingTypeName.value;
+  String get listingTypeLabel => basic.resolvedListingTypeName;
   // String get listingTypeLabel => basic.selectedListingTypeName.value;
   String get getSelectedStayType => basic.selectedStayType.value;
   // String get listingTypeLabel => basic.listingType.value == ListingTypeOption.rent ? 'Rent' : 'Short Stay';

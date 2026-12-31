@@ -10,10 +10,23 @@ import 'package:stay_prime/utils/app_color.dart';
 import 'package:stay_prime/utils/common_button.dart';
 import 'package:stay_prime/utils/images.dart';
 
-class AddListingLocationScreen extends StatelessWidget {
+class AddListingLocationScreen extends StatefulWidget {
   AddListingLocationScreen({super.key});
 
-  final AddListingLocationController controller = Get.put(AddListingLocationController());
+  @override
+  State<AddListingLocationScreen> createState() => _AddListingLocationScreenState();
+}
+
+class _AddListingLocationScreenState extends State<AddListingLocationScreen> {
+  late final AddListingLocationController controller;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = Get.isRegistered<AddListingLocationController>()
+        ? Get.find<AddListingLocationController>()
+        : Get.put(AddListingLocationController());
+  }
 
   @override
   Widget build(BuildContext context) {
