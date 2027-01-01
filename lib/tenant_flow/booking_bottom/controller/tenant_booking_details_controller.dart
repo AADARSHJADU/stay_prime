@@ -59,16 +59,19 @@ class TenantBookingDetailsController extends GetxController {
   void onInit() {
     super.onInit();
     final args = Get.arguments;
-    listingId.value= args['listingId'];
     if (args is TenantBookingArgs) {
       booking = args;
+      listingId.value = args.listingId;
     } else if (args is Map<String, dynamic>) {
       booking = TenantBookingArgs.fromMap(args);
+      listingId.value = (args['listingId'] ?? '').toString();
     } else {
       booking = TenantBookingArgs.fromMap({});
     }
 
-    fetchListingDetail(listingId.toString());
+    if (listingId.value.isNotEmpty) {
+      fetchListingDetail(listingId.value);
+    }
   }
 
   void onHelp() {
@@ -89,34 +92,29 @@ class TenantBookingDetailsController extends GetxController {
   }
 
   void messageLandlord() {
+    final detail = listingDetail.value;
+    final owner = detail?.owner;
+    final images = detail?.images;
+    final firstImg = (images != null && images.isNotEmpty)
+        ? (images.first.imageUrl ?? '')
+        : '';
 
     Get.to(
-          () => InquiryChatScreen(),
+      () => InquiryChatScreen(),
       arguments: {
         'listingId': listingId.value,
-        'name': listingDetail.value!.owner!.name,
-        'avatar': listingDetail.value!.owner!.profilePicUrl,
-        'propertyTitle': listingDetail.value?.title??'',
-        'address': listingDetail.value?.address1??'',
-        'imageAsset': listingDetail.value?.images![0].imageUrl??'',
+        'name': owner?.name ?? booking.landlordName,
+        'avatar': owner?.profilePicUrl ?? '',
+        'propertyTitle': detail?.title ?? booking.title,
+        'address': detail?.address1 ?? booking.address,
+        'imageAsset': firstImg,
         'checkIn': '',
-        'whichCall':  'enquiry',
+        'whichCall': 'enquiry',
         'isOnline': false,
-        'userId': listingDetail.value?.owner?.id??0,
-        "enquiryId":listingDetail.value?.enquiryId??0
-        // 'enquiryId': '1',
+        'userId': owner?.id ?? 0,
+        "enquiryId": detail?.enquiryId ?? 0,
       },
     );
-    // TenantAccessGuard.openLandlordChat({
-    //   'name': booking.landlordName,
-    //   'propertyTitle': booking.title,
-    //   'address': booking.address,
-    //   'imageAsset': booking.imageAsset,
-    //   'checkIn': booking.moveInDate,
-    //   'checkOut': booking.checkOutLabel,
-    //   'isOnline': true,
-    // });
-
   }
   Future<void> callNumber(String phoneNumber) async {
     final cleanedNumber = phoneNumber.replaceAll(
@@ -353,7 +351,7 @@ class TenantBookingDetailsController extends GetxController {
         GetTenantBookingDetailModel.fromJson(jsonDecode(response.body));
         debugPrint("model: $model");
 
-        listingDetail.value = model.data!;
+        listingDetail.value = model.data;
 
         debugPrint("response: ${listingDetail.value}");
         // debugPrint("stayType: ${listingDetail.value?.stayType.toString()}");

@@ -50,20 +50,29 @@ class _ChooseContinueState extends State<ChooseContinue> {
                   return;
                 }
                 if (controller.selectLogin.value == '1') {
-                  await TenantSessionService.to.enterGuestBrowsing();
                   SharedPreferences prefs =
-                  await SharedPreferences.getInstance();
-                  await prefs.remove('token');
-                  await prefs.setString('whichLogin', '1',);
+                      await SharedPreferences.getInstance();
+                  final existingToken = prefs.getString('token') ?? '';
+                  final isAlreadyLoggedInTenant =
+                      existingToken.isNotEmpty &&
+                      (prefs.getBool('isLoggedIn') ?? false) &&
+                      TenantSessionService.to.isLoggedIn.value;
+
+                  if (!isAlreadyLoggedInTenant) {
+                    await TenantSessionService.to.enterGuestBrowsing();
+                    await prefs.remove('token');
+                    await prefs.setString('whichLogin', '1');
+                  }
                   print('login==${prefs.getString('whichLogin',)}');
-                  // if (Get.isRegistered<TenantHomeController>()) {
-                  //   Get.find<TenantHomeController>().fetchListings();
-                  // }
                   Get.offAll(() => TenantBottomNavScreen());
                 } else {
                   SharedPreferences prefs =
-                  await SharedPreferences.getInstance();
-                  await prefs.remove('token');
+                      await SharedPreferences.getInstance();
+                  final existingToken = prefs.getString('token') ?? '';
+                  if (existingToken.isEmpty ||
+                      !(prefs.getBool('isLoggedIn') ?? false)) {
+                    await prefs.remove('token');
+                  }
 
                   Get.to(
                         () => LoginScreen(),

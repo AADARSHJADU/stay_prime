@@ -23,9 +23,11 @@ class BookingBottom extends StatelessWidget {
       body: Column(
         children: [
           _buildHeader(context, controller),
+          _buildFiltersSection(controller),
           Expanded(
             child: Obx(() {
-              if (controller.isLoading.value) {
+              if (controller.isLoading.value &&
+                  controller.getTenantBooking.isEmpty) {
                 return Center(
                   child: CircularProgressIndicator(
                     color: AppColor.primaryColor,
@@ -33,65 +35,198 @@ class BookingBottom extends StatelessWidget {
                   ),
                 );
               }
-              // if (controller.getTenantBooking.isEmpty) {
-              //   return Center(
-              //     child: Text(
-              //       'No bookings found',
-              //       style: GoogleFonts.poppins(
-              //         fontSize: 13,
-              //         color: AppColor.textColor,
-              //       ),
-              //     ),
-              //   );
-              // }
+              final visibleBookings = controller.filteredBookings;
               return RefreshIndicator(
                 strokeWidth: 2,
                 color: AppColor.primaryColor,
-                onRefresh: () => controller.getTenantBookings(),
-                child: controller.getTenantBooking.isEmpty
+                onRefresh: () => controller.getTenantBookings(forceRefresh: true),
+                child: visibleBookings.isEmpty
                     ? ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  children: [
-                    SizedBox(
-                      height: MediaQuery.of(context).size.height * 0.7,
-                      child: Center(
-                        child: Text(
-                          "No bookings found",
-                          style: GoogleFonts.poppins(
-                            fontSize: 13,
-                            color: AppColor.textColor,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: [
+                          SizedBox(
+                            height: MediaQuery.of(context).size.height * 0.55,
+                            child: Center(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 24),
+                                child: Text(
+                                  controller.selectedStayType.value ==
+                                          TenantStayTypeFilter.longStay
+                                      ? 'No long stay bookings found'
+                                      : 'No short stay bookings found',
+                                  textAlign: TextAlign.center,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 13,
+                                    color: AppColor.textColor,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                    ),
-                  ],
-                )
+                        ],
+                      )
                     : ListView.separated(
-                  // controller: controller.scrollController,
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                  // itemCount: controller.getTenantBooking.length + 1,
-                  itemCount: controller.getTenantBooking.length +
-                      (controller.isLoadingMore.value ? 1 : 0),
-                  separatorBuilder: (_, __) => const SizedBox(height: 14),
-                  itemBuilder: (_, index) {
-                    if (index == controller.getTenantBooking.length) {
-                      if (controller.isLoadingMore.value) {
-                        return  Padding(
-                          padding: EdgeInsets.symmetric(vertical: 16),
-                          child: Center(child: SizedBox.shrink()),
-                        );
-                      }
-                    }
-                    return _bookingCard(
-                      controller,
-                      controller.getTenantBooking[index],
-                    );
-                  },
-                ),
+                        controller: controller.scrollController,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                        itemCount: visibleBookings.length +
+                            (controller.isLoadingMore.value ? 1 : 0),
+                        separatorBuilder: (context, index) =>
+                            const SizedBox(height: 14),
+                        itemBuilder: (_, index) {
+                          if (index == visibleBookings.length) {
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              child: Center(
+                                child: CircularProgressIndicator(
+                                  color: AppColor.primaryColor,
+                                  strokeWidth: 2.5,
+                                ),
+                              ),
+                            );
+                          }
+                          return _bookingCard(
+                            controller,
+                            visibleBookings[index],
+                          );
+                        },
+                      ),
               );
             }),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildFiltersSection(BookingBottomController c) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      decoration: BoxDecoration(
+        color: AppColor.whiteColor,
+        border: Border(
+          bottom: BorderSide(color: Colors.grey.shade200, width: 1),
+        ),
+      ),
+      child: Obx(() {
+        final activeStay = c.selectedStayType.value;
+        final activeStatus = c.selectedStatusFilter.value;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: const Color(0xffF3F4F6),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  _stayTypeTab(
+                    label: 'Long Stay',
+                    selected: activeStay == TenantStayTypeFilter.longStay,
+                    onTap: () => c.selectStayType(TenantStayTypeFilter.longStay),
+                  ),
+                  _stayTypeTab(
+                    label: 'Short Stay',
+                    selected: activeStay == TenantStayTypeFilter.shortStay,
+                    onTap: () =>
+                        c.selectStayType(TenantStayTypeFilter.shortStay),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 34,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  for (final opt in const [
+                    (TenantBookingStatusFilter.all, 'All Status'),
+                    (
+                      TenantBookingStatusFilter.appliedPending,
+                      'Applied / Pending'
+                    ),
+                    (TenantBookingStatusFilter.confirmed, 'Confirmed'),
+                    (TenantBookingStatusFilter.completed, 'Completed'),
+                    (TenantBookingStatusFilter.cancelled, 'Cancelled'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: _statusFilterPill(
+                        label: opt.$2,
+                        selected: activeStatus == opt.$1,
+                        onTap: () => c.selectStatusFilter(opt.$1),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+      }),
+    );
+  }
+
+  Widget _stayTypeTab({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: selected ? AppColor.primaryColor : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Center(
+            child: Text(
+              label,
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: selected ? AppColor.whiteColor : const Color(0xff6B7280),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _statusFilterPill({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? AppColor.primaryColor : AppColor.whiteColor,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: selected ? AppColor.primaryColor : const Color(0xffE5E7EB),
+          ),
+        ),
+        child: Center(
+          child: Text(
+            label,
+            style: GoogleFonts.poppins(
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              color: selected ? AppColor.whiteColor : AppColor.textColor,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -134,13 +269,18 @@ class BookingBottom extends StatelessWidget {
   }
 
   Widget _bookingCard(BookingBottomController c, Items item) {
+    final isLongStay = c.isLongStayItem(item);
+    final appliedDate = c.appliedDateLabel(item);
+    final statusBg = _statusBgColor(c.normalizedStatus(item));
+    final statusFg = _statusFgColor(c.normalizedStatus(item));
+
     return Container(
       decoration: BoxDecoration(
         color: AppColor.whiteColor,
         borderRadius: BorderRadius.circular(10),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -151,6 +291,60 @@ class BookingBottom extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+            child: Row(
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: statusBg,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    c.statusBadgeLabel(item),
+                    style: GoogleFonts.poppins(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: statusFg,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: isLongStay
+                        ? const Color(0xffEEF2FF)
+                        : const Color(0xffECFEFF),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    isLongStay ? 'Long Stay' : 'Short Stay',
+                    style: GoogleFonts.poppins(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: isLongStay
+                          ? const Color(0xff4338CA)
+                          : const Color(0xff0E7490),
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                if (appliedDate.isNotEmpty)
+                  Text(
+                    appliedDate,
+                    style: GoogleFonts.poppins(
+                      fontSize: 10,
+                      color: const Color(0xff7E7E7E),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -291,19 +485,57 @@ class BookingBottom extends StatelessWidget {
     );
   }
 
+  Color _statusBgColor(String status) {
+    switch (status) {
+      case 'confirmed':
+        return const Color(0xffECFDF5);
+      case 'completed':
+        return const Color(0xffEFF6FF);
+      case 'cancelled':
+        return const Color(0xffFEF2F2);
+      default:
+        return const Color(0xffFEF3C7);
+    }
+  }
+
+  Color _statusFgColor(String status) {
+    switch (status) {
+      case 'confirmed':
+        return const Color(0xff15803D);
+      case 'completed':
+        return const Color(0xff1D4ED8);
+      case 'cancelled':
+        return const Color(0xffDC2626);
+      default:
+        return const Color(0xffB45309);
+    }
+  }
+
   Widget _actionButtons(BookingBottomController c, Items item) {
+    final canReview = c.canReviewItem(item);
+    final hasInvoice = (item.invoicePaymentId ?? '').isNotEmpty;
+
     return Row(
       children: [
-        Expanded(
-          child: _outlinedBtn(
-            'Add Review',
-            () => c.addReview(item),
+        if (canReview) ...[
+          Expanded(
+            child: _outlinedBtn(
+              'Add Review',
+              () => c.addReview(item),
+            ),
           ),
-        ),
-        const SizedBox(width: 10),
-        item.invoicePaymentId == null ? SizedBox():
-        Expanded(child: _filledBtn('Invoice', () => c.openInvoice(item),bg: Color(0xff284177))),
-        const SizedBox(width: 10),
+          const SizedBox(width: 10),
+        ],
+        if (hasInvoice) ...[
+          Expanded(
+            child: _filledBtn(
+              'Invoice',
+              () => c.openInvoice(item),
+              bg: const Color(0xff284177),
+            ),
+          ),
+          const SizedBox(width: 10),
+        ],
         Expanded(child: _filledBtn('View Details', () => c.viewDetails(item))),
       ],
     );

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -33,10 +34,58 @@ class TenantSessionService extends GetxService {
 
   Future<TenantSessionService> init() async {
     final prefs = await SharedPreferences.getInstance();
-    isLoggedIn.value = prefs.getBool(_loggedInKey) ?? false;
-    hasSubscription.value = prefs.getBool(_subscribedKey) ?? false;
-    activePlanId.value = prefs.getString(_planKey) ?? '';
+    final token = prefs.getString('token') ?? '';
+    final loggedInFlag = prefs.getBool(_loggedInKey) ?? false;
+    final legacyLoggedIn = prefs.getBool('isLoggedIn') ?? false;
+    final userRole = _extractUserRole(prefs.getString('user') ?? '');
+
+    if (token.isEmpty) {
+      isLoggedIn.value = false;
+      hasSubscription.value = false;
+      activePlanId.value = '';
+      if (loggedInFlag) {
+        await prefs.setBool(_loggedInKey, false);
+        await prefs.setBool(_subscribedKey, false);
+        await prefs.remove(_planKey);
+      }
+      return this;
+    }
+
+    final isTenantSession =
+        loggedInFlag || (legacyLoggedIn && userRole == 'tenant');
+    isLoggedIn.value = isTenantSession;
+    if (isTenantSession && !loggedInFlag) {
+      await prefs.setBool(_loggedInKey, true);
+    }
+
+    if (isTenantSession) {
+      hasSubscription.value = prefs.getBool(_subscribedKey) ?? false;
+      activePlanId.value = prefs.getString(_planKey) ?? '';
+    } else {
+      hasSubscription.value = false;
+      activePlanId.value = '';
+    }
     return this;
+  }
+
+  String _extractUserRole(String rawUser) {
+    if (rawUser.isEmpty) return '';
+    try {
+      final decoded = jsonDecode(rawUser);
+      if (decoded is Map<String, dynamic>) {
+        return (decoded['role'] ?? '').toString().toLowerCase();
+      }
+    } catch (_) {}
+    return '';
+  }
+
+  Future<void> clearSession() async {
+    _pendingAction = null;
+    await setLoggedIn(false);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('token');
+    await prefs.remove('user');
+    await prefs.setBool('isLoggedIn', false);
   }
 
   Future<void> enterGuestBrowsing() async {

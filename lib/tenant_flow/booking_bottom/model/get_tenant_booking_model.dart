@@ -1,3 +1,13 @@
+enum TenantStayTypeFilter { longStay, shortStay }
+
+enum TenantBookingStatusFilter {
+  all,
+  appliedPending,
+  confirmed,
+  completed,
+  cancelled,
+}
+
 class GetTenantBookingModel {
   bool? success;
   String? message;
@@ -29,15 +39,29 @@ class GetTenantBookingDataModel {
   GetTenantBookingDataModel({this.items, this.pagination});
 
   GetTenantBookingDataModel.fromJson(Map<String, dynamic> json) {
-    if (json['items'] != null) {
+    final rawItems = json['items'] ?? json['rows'];
+    if (rawItems is List) {
       items = <Items>[];
-      json['items'].forEach((v) {
-        items!.add(new Items.fromJson(v));
-      });
+      for (final v in rawItems) {
+        if (v is Map<String, dynamic>) {
+          items!.add(Items.fromJson(v));
+        }
+      }
     }
-    pagination = json['pagination'] != null
-        ? new Pagination.fromJson(json['pagination'])
-        : null;
+    if (json['pagination'] != null &&
+        json['pagination'] is Map<String, dynamic>) {
+      pagination = Pagination.fromJson(json['pagination']);
+    } else if (json['totalPages'] != null || json['currentPage'] != null) {
+      final current = int.tryParse('${json['currentPage'] ?? 1}') ?? 1;
+      final total = int.tryParse('${json['totalPages'] ?? 1}') ?? 1;
+      pagination = Pagination(
+        totalItems: int.tryParse('${json['totalItems'] ?? 0}'),
+        totalPages: total,
+        currentPage: current,
+        hasNextPage: current < total,
+        hasPrevPage: current > 1,
+      );
+    }
   }
 
   Map<String, dynamic> toJson() {
@@ -60,9 +84,11 @@ class Items {
   int? listingId;
   int? paymentId;
   String? status;
+  String? stayType;
+  String? amount;
   String? createdAt;
   String? updatedAt;
-  Null? deletedAt;
+  dynamic deletedAt;
   Listing? listing;
   Payment? payment;
   String? invoicePaymentId;
@@ -76,6 +102,8 @@ class Items {
         this.listingId,
         this.paymentId,
         this.status,
+        this.stayType,
+        this.amount,
         this.createdAt,
         this.updatedAt,
         this.deletedAt,
@@ -85,22 +113,38 @@ class Items {
         this.enquiryId});
 
   Items.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    bookingId = json['bookingId'];
-    tenantId = json['tenantId'];
-    landlordId = json['landlordId'];
-    listingId = json['listingId'];
-    paymentId = json['paymentId'];
-    status = json['status'];
-    createdAt = json['createdAt'];
-    updatedAt = json['updatedAt'];
+    id = json['id'] is int ? json['id'] : int.tryParse('${json['id']}');
+    bookingId = json['bookingId']?.toString();
+    tenantId = json['tenantId'] is int
+        ? json['tenantId']
+        : int.tryParse('${json['tenantId']}');
+    landlordId = json['landlordId'] is int
+        ? json['landlordId']
+        : int.tryParse('${json['landlordId']}');
+    listingId = json['listingId'] is int
+        ? json['listingId']
+        : int.tryParse('${json['listingId']}');
+    paymentId = json['paymentId'] is int
+        ? json['paymentId']
+        : int.tryParse('${json['paymentId']}');
+    status = json['status']?.toString();
+    amount = json['amount']?.toString();
+    createdAt = json['createdAt']?.toString();
+    updatedAt = json['updatedAt']?.toString();
     deletedAt = json['deletedAt'];
-    listing =
-    json['listing'] != null ? new Listing.fromJson(json['listing']) : null;
-    payment =
-    json['payment'] != null ? new Payment.fromJson(json['payment']) : null;
-    invoicePaymentId = json['invoicePaymentId'];
-    enquiryId = json['enquiryId'];
+    final rawListing = json['listing'] ?? json['Property'];
+    listing = rawListing is Map<String, dynamic>
+        ? Listing.fromJson(rawListing)
+        : null;
+    payment = json['payment'] is Map<String, dynamic>
+        ? Payment.fromJson(json['payment'])
+        : null;
+    stayType = json['stayType']?.toString() ?? listing?.stayType;
+    invoicePaymentId =
+        json['invoicePaymentId']?.toString() ?? payment?.paymentId;
+    enquiryId = json['enquiryId'] is int
+        ? json['enquiryId']
+        : int.tryParse('${json['enquiryId']}');
   }
 
   Map<String, dynamic> toJson() {
@@ -154,21 +198,25 @@ class Listing {
         this.images});
 
   Listing.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    listingId = json['listingId'];
-    title = json['title'];
-    address1 = json['address1'];
-    city = json['city'];
-    state = json['state'];
-    rentPrice = json['rentPrice'];
-    rentPriceUnit = json['rentPriceUnit'];
-    availableFrom = json['availableFrom'];
-    stayType = json['stayType'];
-    if (json['images'] != null) {
+    id = json['id'] is int ? json['id'] : int.tryParse('${json['id']}');
+    listingId = json['listingId']?.toString();
+    title = json['title']?.toString();
+    address1 = json['address1']?.toString();
+    city = json['city']?.toString();
+    state = json['state']?.toString();
+    rentPrice = json['rentPrice']?.toString();
+    rentPriceUnit = json['rentPriceUnit']?.toString();
+    availableFrom = json['availableFrom']?.toString();
+    stayType = json['stayType']?.toString();
+    if (json['images'] is List) {
       images = <Images>[];
-      json['images'].forEach((v) {
-        images!.add(new Images.fromJson(v));
-      });
+      for (final v in json['images']) {
+        if (v is Map<String, dynamic>) {
+          images!.add(Images.fromJson(v));
+        } else if (v is String) {
+          images!.add(Images(imageUrl: v));
+        }
+      }
     }
   }
 
@@ -222,11 +270,11 @@ class Payment {
         this.paymentGateway});
 
   Payment.fromJson(Map<String, dynamic> json) {
-    paymentId = json['paymentId'];
-    amount = json['amount'];
-    currency = json['currency'];
-    status = json['status'];
-    paymentGateway = json['paymentGateway'];
+    paymentId = json['paymentId']?.toString();
+    amount = json['amount']?.toString();
+    currency = json['currency']?.toString();
+    status = json['status']?.toString();
+    paymentGateway = json['paymentGateway']?.toString();
   }
 
   Map<String, dynamic> toJson() {

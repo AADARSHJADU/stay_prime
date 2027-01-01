@@ -996,8 +996,19 @@ class DashboardScreen extends StatelessWidget {
                   ),
                   // Icon(Icons.access_time, color: AppColor.primaryColor, size: 16),
                   const SizedBox(width: 6),
+                  // Text(
+                  //   'Status : ${item.status!.toLowerCase() == 'pending' ? "Under Review" : item.status.toString()}',
+                  //   style: GoogleFonts.poppins(
+                  //     color: AppColor.textColor,
+                  //     fontSize: 11,
+                  //     fontWeight: FontWeight.w600,
+                  //   ),
+                  // ),
                   Text(
-                    'Status : ${item.status!.toLowerCase() == 'pending' ? "Under Review" : item.status.toString()}',
+                    'Status : ${item.status!.toLowerCase() == 'pending' ? "Under Review" : item.status!.toLowerCase().replaceFirst(
+                      item.status![0].toLowerCase(),
+                      item.status![0].toUpperCase(),
+                    )}',
                     style: GoogleFonts.poppins(
                       color: AppColor.textColor,
                       fontSize: 11,

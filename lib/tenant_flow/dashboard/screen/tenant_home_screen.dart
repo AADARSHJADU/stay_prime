@@ -1755,6 +1755,12 @@ class TenantHomeScreen extends StatelessWidget {
       body: Column(
         children: [
           _buildBlueHeader(context, controller),
+          Obx(
+            () => controller.isBuyMode
+                ? _buildBuySearchBar(controller)
+                : _buildSearchBar(controller),
+          ),
+          const SizedBox(height: 12),
           Expanded(
             child: Obx(() {
               if (controller.isBuyMode) {
@@ -1795,8 +1801,7 @@ class TenantHomeScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildSearchBar(controller),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 8),
                       _sectionHeader(
                         'Trending Stays',
                         () => controller.onSeeAll('Trending Stays'),
@@ -1989,8 +1994,7 @@ class TenantHomeScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildBuySearchBar(c),
-            const SizedBox(height: 20),
+            const SizedBox(height: 8),
             _sectionHeader('Browse by Property Type', null),
             const SizedBox(height: 12),
             _buildBuyPropertyTypes(c),
@@ -2045,7 +2049,14 @@ class TenantHomeScreen extends StatelessWidget {
                 child: Row(
                   children: [
                     InkWell(
-                      onTap: c.openSearch,
+                      onTap: () {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        if (c.searchController.text.trim().isNotEmpty) {
+                          c.submitDashboardSearch();
+                        } else {
+                          c.openSearch();
+                        }
+                      },
                       child: SvgPicture.asset(
                         ProjectImages.search,
                         width: 18,
@@ -2058,17 +2069,41 @@ class TenantHomeScreen extends StatelessWidget {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: InkWell(
-                        onTap: c.openSearch,
-                        child: Text(
-                          'Search houses, apartments, land by city...',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.poppins(
+                      child: TextField(
+                        controller: c.searchController,
+                        onChanged: c.onSearchChanged,
+                        onSubmitted: c.submitDashboardSearch,
+                        textInputAction: TextInputAction.search,
+                        style: GoogleFonts.poppins(
+                          color: AppColor.textColor,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Search houses, apartments, land by name or city...',
+                          hintStyle: GoogleFonts.poppins(
                             color: const Color(0xff676767),
                             fontSize: 11,
                             fontWeight: FontWeight.w400,
                           ),
+                          border: InputBorder.none,
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(vertical: 15),
+                          suffixIcon: Obx(() {
+                            if (c.searchKeyword.value.isEmpty) {
+                              return const SizedBox.shrink();
+                            }
+                            return IconButton(
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              icon: const Icon(
+                                Icons.close,
+                                size: 16,
+                                color: Color(0xff676767),
+                              ),
+                              onPressed: c.clearDashboardSearch,
+                            );
+                          }),
                         ),
                       ),
                     ),
@@ -2158,6 +2193,7 @@ class TenantHomeScreen extends StatelessWidget {
                         width: 24,
                         height: 24,
                         fit: BoxFit.contain,
+                        color: AppColor.primaryColor,
                         errorBuilder: (_, __, ___) => Icon(
                           Icons.home_work_outlined,
                           size: 22,
@@ -2461,7 +2497,14 @@ class TenantHomeScreen extends StatelessWidget {
                 child: Row(
                   children: [
                     InkWell(
-                      onTap: c.openSearch,
+                      onTap: () {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        if (c.searchController.text.trim().isNotEmpty) {
+                          c.submitDashboardSearch();
+                        } else {
+                          c.openSearch();
+                        }
+                      },
                       child: SvgPicture.asset(
                         ProjectImages.search,
                         width: 18,
@@ -2474,15 +2517,41 @@ class TenantHomeScreen extends StatelessWidget {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: InkWell(
-                        onTap: c.openSearch,
-                        child: Text(
-                          'Search by city, area or property',
-                          style: GoogleFonts.poppins(
+                      child: TextField(
+                        controller: c.searchController,
+                        onChanged: c.onSearchChanged,
+                        onSubmitted: c.submitDashboardSearch,
+                        textInputAction: TextInputAction.search,
+                        style: GoogleFonts.poppins(
+                          color: AppColor.textColor,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Search by property name, city or area',
+                          hintStyle: GoogleFonts.poppins(
                             color: const Color(0xff676767),
                             fontSize: 11,
                             fontWeight: FontWeight.w400,
                           ),
+                          border: InputBorder.none,
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(vertical: 15),
+                          suffixIcon: Obx(() {
+                            if (c.searchKeyword.value.isEmpty) {
+                              return const SizedBox.shrink();
+                            }
+                            return IconButton(
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              icon: const Icon(
+                                Icons.close,
+                                size: 16,
+                                color: Color(0xff676767),
+                              ),
+                              onPressed: c.clearDashboardSearch,
+                            );
+                          }),
                         ),
                       ),
                     ),

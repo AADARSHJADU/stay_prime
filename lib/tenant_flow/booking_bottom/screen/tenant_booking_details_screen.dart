@@ -59,54 +59,61 @@ class TenantBookingDetailsScreen extends StatelessWidget {
           ),
         ],
       ),
-      body:
-      Obx((){
-        return c.isLoading.value?
-        Center(child: CircularProgressIndicator(color: AppColor.primaryColor,strokeWidth: 3,)):
-        ListView(
+      body: Obx(() {
+        if (c.isLoading.value) {
+          return Center(
+            child: CircularProgressIndicator(
+              color: AppColor.primaryColor,
+              strokeWidth: 3,
+            ),
+          );
+        }
+        final detail = c.listingDetail.value;
+        if (detail == null) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                'Unable to load booking details.',
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  color: AppColor.textColor,
+                ),
+              ),
+            ),
+          );
+        }
+        final parsedMoveIn =
+            DateTime.tryParse((detail.availableFrom ?? '').trim());
+        final moveInDateText = parsedMoveIn != null
+            ? DateFormat('dd MMMM yyyy').format(parsedMoveIn)
+            : ((b.moveInDate.trim().isNotEmpty && b.moveInDate.trim() != '—')
+                ? b.moveInDate
+                : 'Immediate');
+
+        return ListView(
           padding: const EdgeInsets.fromLTRB(9, 16, 9, 24),
           children: [
-            TenantBookingSummaryCard(booking: b, listingDetail:c.listingDetail.value!,),
-            // TenantBookingSummaryCard(booking: b),
-            // const SizedBox(height: 16),
-            // _sectionTitle('Booking Status'),
+            TenantBookingSummaryCard(booking: b, listingDetail: detail),
             const SizedBox(height: 15),
             _statusStepper(c),
             const SizedBox(height: 16),
-
             _infoCard([
               _sectionTitle('Move-in Information'),
               const SizedBox(height: 10),
-              _infoRow(ProjectImages.shortDay, 'Move-in Date',DateFormat('dd MMMM yyyy').format(
-                DateTime.parse(c.listingDetail.value!.availableFrom.toString()),
-              )),
-              // Divider(color: Color(0xffe5e5e5),),
-              // _infoRow(ProjectImages.minimumStay, 'Check In Time', '2:00 Pm - 5:00 Pm'),
-              // Divider(color: Color(0xffe5e5e5),),
-              // _infoRow(ProjectImages.smallKey, 'Key Handover', 'In-Person Handover'),
-              // Divider(color: Color(0xffe5e5e5),),
-              // _infoRow(ProjectImages.apartment, 'Building / Unit', 'Unit 12B, 12th Floor'),
-              // Divider(color: Color(0xffe5e5e5),),
-              // _infoRow(
-              //   ProjectImages.info,
-              //   'Special Instructions',
-              //   'Ring the doorbell at unit 12 B.\nSteve will be there to welcome you',
-              //   multiline: true,
-              // ),
+              _infoRow(
+                ProjectImages.shortDay,
+                'Move-in Date',
+                moveInDateText,
+              ),
             ]),
             const SizedBox(height: 16),
             _paymentCard(b),
             const SizedBox(height: 16),
-
-            // _documentsCard(c),
-            // const SizedBox(height: 16),
-
             _landlordCard(c, b),
             const SizedBox(height: 20),
-            // _cancelButton(c),
           ],
         );
-
       }),
     );
   }
@@ -412,6 +419,10 @@ class TenantBookingDetailsScreen extends StatelessWidget {
   }
 
   Widget _paymentCard(dynamic b) {
+    final detail = controller.listingDetail.value;
+    final securityDepositRaw = (detail?.securityDeposit ?? '').trim();
+    final rentRaw = (detail?.rentPrice ?? '').trim();
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: _cardDecoration(),
@@ -420,11 +431,13 @@ class TenantBookingDetailsScreen extends StatelessWidget {
         children: [
           _sectionTitle('Payment Summary'),
           const SizedBox(height: 10),
-          // _payRow('Monthly Rent', '\$${b.monthlyRent}',ProjectImages.monthlyRent),
-          // Divider(color: Color(0xffe5e5e5),),
-          _payRow('Security Deposit', 'XAF ${formatPrice(controller.listingDetail.value!.securityDeposit.toString())}',ProjectImages.securityDeposit),
-          // Divider(color: Color(0xffe5e5e5),),
-          // _payRow('One-Time Service Fee', '\$${b.serviceFee}',ProjectImages.oneTimeService),
+          _payRow(
+            'Security Deposit',
+            securityDepositRaw.isNotEmpty
+                ? 'XAF ${formatPrice(securityDepositRaw)}'
+                : 'XAF 0',
+            ProjectImages.securityDeposit,
+          ),
           Divider(color: Color(0xffe5e5e5),),
           Row(
             children: [
@@ -438,7 +451,7 @@ class TenantBookingDetailsScreen extends StatelessWidget {
               ),
               const Spacer(),
               Text(
-                'XAF ${formatPrice(controller.listingDetail.value!.rentPrice.toString())}',
+                rentRaw.isNotEmpty ? 'XAF ${formatPrice(rentRaw)}' : 'XAF 0',
                 style: GoogleFonts.poppins(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
@@ -523,6 +536,18 @@ class TenantBookingDetailsScreen extends StatelessWidget {
   }
 
   Widget _landlordCard(TenantBookingDetailsController c, dynamic b) {
+    final detail = c.listingDetail.value;
+    final owner = detail?.owner;
+    final ownerPic = (owner?.profilePicUrl ?? '').trim();
+    final ownerName = (owner?.name ?? '').trim().isNotEmpty
+        ? owner!.name!.trim()
+        : (b.landlordName.toString().isNotEmpty ? b.landlordName.toString() : 'Property Landlord');
+    final ownerCreated = DateTime.tryParse((owner?.createdAt ?? '').trim());
+    final memberSince = ownerCreated != null
+        ? 'Member since ${DateFormat('MMMM yyyy').format(ownerCreated)}'
+        : 'Verified Landlord';
+    final ownerMobile = (owner?.mobile ?? '').trim();
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: _cardDecoration(),
@@ -533,138 +558,100 @@ class TenantBookingDetailsScreen extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-
               ClipOval(
-                child: c.listingDetail.value?.owner?.profilePicUrl != null && c.listingDetail.value!.owner!.profilePicUrl!.isNotEmpty
+                child: ownerPic.isNotEmpty
                     ? Image.network(
-                AppConstant.imageUrl+ c.listingDetail.value!.owner!.profilePicUrl.toString(),
-                  width: 40,
-                  height: 40,
-                  fit: BoxFit.cover,
-                  loadingBuilder: (context, child, loadingProgress) {
-                    if (loadingProgress == null) return child;
-
-                    return const Center(
-                      child: SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    );
-                  },
-                  errorBuilder: (context, error, stackTrace) {
-                    return ClipOval(
-                      child: Image.asset(
-                        ProjectImages.personImg,
-                        fit: BoxFit.cover,
+                        ownerPic.startsWith('http')
+                            ? ownerPic
+                            : '${AppConstant.imageUrl}$ownerPic',
                         width: 40,
                         height: 40,
-                      ),
-                    );
-                  },
-                )
+                        fit: BoxFit.cover,
+                        loadingBuilder: (context, child, loadingProgress) {
+                          if (loadingProgress == null) return child;
+                          return const Center(
+                            child: SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          );
+                        },
+                        errorBuilder: (context, error, stackTrace) {
+                          return ClipOval(
+                            child: Image.asset(
+                              ProjectImages.personImg,
+                              fit: BoxFit.cover,
+                              width: 40,
+                              height: 40,
+                            ),
+                          );
+                        },
+                      )
                     : Image.asset(
-                  ProjectImages.personImg,
-                  width: 40,
-                  height: 40,
-                  fit: BoxFit.cover,
-                ),
+                        ProjectImages.personImg,
+                        width: 40,
+                        height: 40,
+                        fit: BoxFit.cover,
+                      ),
               ),
-
-              // CircleAvatar(
-              //   radius: 26,
-              //   backgroundImage: AssetImage(b.imageAsset),
-              // ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Text(
-                          c.listingDetail.value!.owner!.name.toString(),
-                          style: GoogleFonts.poppins(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppColor.textColor,
-                          ),
-                        ),
-                        SizedBox(width: 10,),
-                        // Text(
-                        //   'Verified Landlord',
-                        //   style: GoogleFonts.poppins(
-                        //     fontSize: 10,
-                        //     color: AppColor.primaryColor,
-                        //     fontWeight: FontWeight.w500,
-                        //   ),
-                        // ),
-                      ],
+                    Text(
+                      ownerName,
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColor.textColor,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'Member since ${DateFormat('MMMM yyyy').format(
-                            DateTime.parse(c.listingDetail.value!.owner!.createdAt.toString()),
-                          )}',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            color: AppColor.textColor,
-                            fontWeight: FontWeight.w500,
+                        Expanded(
+                          child: Text(
+                            memberSince,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              fontSize: 11,
+                              color: AppColor.textColor,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
                         Row(
                           children: [
                             InkWell(
-                              onTap: (){
-                                print(c.listingDetail.value!.enquiryId);
-                                c.messageLandlord();
-                              },
-                                // onTap: c.messageLandlord,
-                                child: SvgPicture.asset(ProjectImages.landlordContact,width: 20,height: 20,)),
-                            SizedBox(width: 15,),
-                            InkWell(
-                                onTap: (){
-                                  c.callNumber(c.listingDetail.value!.owner!.mobile.toString());
-                                },
-                                child: SvgPicture.asset(ProjectImages.call,width: 20,height: 20,color: AppColor.primaryColor,))
+                              onTap: c.messageLandlord,
+                              child: SvgPicture.asset(
+                                ProjectImages.landlordContact,
+                                width: 20,
+                                height: 20,
+                              ),
+                            ),
+                            if (ownerMobile.isNotEmpty) ...[
+                              const SizedBox(width: 15),
+                              InkWell(
+                                onTap: () => c.callNumber(ownerMobile),
+                                child: SvgPicture.asset(
+                                  ProjectImages.call,
+                                  width: 20,
+                                  height: 20,
+                                  color: AppColor.primaryColor,
+                                ),
+                              ),
+                            ],
                           ],
-                        )
+                        ),
                       ],
                     ),
-                    // Row(
-                    //   children: [
-                    //     const Icon(
-                    //       Icons.star,
-                    //       color: Color(0xffFBBF24),
-                    //       size: 14,
-                    //     ),
-                    //     Text(
-                    //       ' 4.9 ',
-                    //       style: GoogleFonts.poppins(
-                    //         fontSize: 12,
-                    //         fontWeight: FontWeight.w600,
-                    //         color: AppColor.textColor,
-                    //       ),
-                    //     ),
-                    //     Text(
-                    //       '(18 reviews)',
-                    //       style: GoogleFonts.poppins(
-                    //         fontSize: 10,
-                    //         fontWeight: FontWeight.w500,
-                    //         color: AppColor.textColor,
-                    //       ),
-                    //     ),
-                    //   ],
-                    // ),
                   ],
                 ),
               ),
-              // _circleAction(ProjectImages.msgBottom, c.messageLandlord),
-              // const SizedBox(width: 8),
-              // _circleAction(ProjectImages.call, c.callLandlord),
             ],
           ),
         ],

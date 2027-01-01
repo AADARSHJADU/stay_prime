@@ -42,6 +42,7 @@ class TenantFilterController extends GetxController {
   // final RxString selectedFurnishing = 'Furnished'.obs;
   // final RxString selectedDuration = ''.obs;
   final RxString selectedDuration = ''.obs;
+  final RxString selectedStayType = ''.obs;
   final RxString selectedPriceChip = ''.obs;
 
   final Rx<DateTime?> availableFrom = Rx<DateTime?>(null);
@@ -215,6 +216,20 @@ class TenantFilterController extends GetxController {
     }
   }
 
+  static const List<Map<String, String>> stayTypeOptions = [
+    {'value': '', 'label': 'All'},
+    {'value': 'short_stay', 'label': 'Short Stay'},
+    {'value': 'long_stay', 'label': 'Long Stay'},
+  ];
+
+  void selectStayType(String value) {
+    if (selectedStayType.value == value) {
+      selectedStayType.value = '';
+    } else {
+      selectedStayType.value = value;
+    }
+  }
+
   void selectPriceChip(String chip) {
     selectedPriceChip.value =
     selectedPriceChip.value == chip ? '' : chip;
@@ -295,28 +310,32 @@ class TenantFilterController extends GetxController {
     }
 
     final params = _buildFilterParams();
+    final locationText = locationController.text.trim();
 
     // Check karo kaunsa controller registered hai
     if (_source == 'map' && Get.isRegistered<TenantMapController>()) {
       Get.find<TenantMapController>().applyFiltersAndFetch(
+        search: locationText.isNotEmpty ? locationText : null,
         furnishingStatus: params['furnishingStatus'],
         roomDetails: params['roomDetails'],
         bathrooms: params['bathrooms'] != null
             ? int.tryParse(params['bathrooms']!)
             : null,
         duration: params['duration'],
+        stayType: params['stayType'],
         availableFrom: params['availableFrom'],
         listingTypeId: selectedListingTypeId.value,
         propertyTypeId: selectedPropertyTypeId.value,
         minPrice: minPrice.value,
         // maxPrice: maxPrice.value,
         amenityIds: selectedAmenitiesNew.toList(),
-        address: locationController.text.toString(),
+        address: locationText,
         locationLate: locationLate.value==0.0?null:locationLate.value,
         locationLong: locationLong.value==0.0?null:locationLong.value,
       );
     }else  if (Get.isRegistered<TenantHomeController>()) {
       Get.find<TenantHomeController>().applyFiltersAndFetch(
+        search: locationText.isNotEmpty ? locationText : null,
         locationLate: locationLate.value,
         locationLong: locationLong.value,
         furnishingStatus: params['furnishingStatus'],
@@ -325,13 +344,14 @@ class TenantFilterController extends GetxController {
             ? int.tryParse(params['bathrooms']!)
             : null,
         duration: params['duration'],
+        stayType: params['stayType'],
         availableFrom: params['availableFrom'],
         listingTypeId: selectedListingTypeId.value,
         propertyTypeId: selectedPropertyTypeId.value,
         minPrice: minPrice.value,
         // maxPrice: maxPrice.value,
         amenityIds: selectedAmenitiesNew.toList(),
-          address: locationController.text.toString()
+          address: locationText
       );
     }
 
@@ -355,6 +375,9 @@ class TenantFilterController extends GetxController {
       'duration': selectedDuration.value.isEmpty
           ? null
           : _mapDuration(selectedDuration.value),
+      'stayType': selectedStayType.value.isEmpty
+          ? null
+          : selectedStayType.value,
       'availableFrom': availableFrom.value != null
           ? '${availableFrom.value!.year}-'
           '${availableFrom.value!.month.toString().padLeft(2, '0')}-'
@@ -470,6 +493,7 @@ class TenantFilterController extends GetxController {
     selectedBathroom.value = '';
     selectedFurnishing.value = '';
     selectedDuration.value = '';
+    selectedStayType.value = '';
     selectedPriceChip.value = '';
     availableFrom.value = null;
     selectedAmenitiesNew.clear();
@@ -735,6 +759,7 @@ class TenantFilterController extends GetxController {
     String? roomDetails,
     int? bathrooms,
     String? duration,
+    String? stayType,
     String? availableFrom,
     int? listingTypeId,
     int? propertyTypeId,
@@ -748,6 +773,9 @@ class TenantFilterController extends GetxController {
       String? token = prefs.getString('token');
 
       final queryParams = <String, String>{};
+      if (stayType != null && stayType.isNotEmpty) {
+        queryParams['stayType'] = stayType;
+      }
 
       if (furnishingStatus != null && furnishingStatus.isNotEmpty) {
         queryParams['furnishingStatus'] = furnishingStatus;

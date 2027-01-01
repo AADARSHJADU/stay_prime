@@ -79,8 +79,9 @@ class TenantPropertyDetailScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          SizedBox(height: 35),
+                          SizedBox(height: 40),
                           if (item.purpose == 'sale') ...[
+                            SizedBox(height: 10),
                             Row(
                               children: [
                                 Container(
@@ -197,7 +198,7 @@ class TenantPropertyDetailScreen extends StatelessWidget {
                                 ),
                               ],
                             ),
-                          // const SizedBox(height: 6),
+
                           Text(
                             // "Modern Room Near 75 Howard Street",
                             item.title.toString(),
@@ -420,95 +421,106 @@ class TenantPropertyDetailScreen extends StatelessWidget {
               // top: imageHeight - (galleryHeight / 2),
               top: MediaQuery.of(context).size.height * 0.28,
               // top: 220,
-              left: 10,
+              left: 0,
               right: 0,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: SizedBox(
                   height: 70,
                   child: Obx(() {
+                    final int slotCount = c.imageUrls.length >= 4 ? 4 : 3;
+
                     return Row(
-                      children: List.generate(
-                        c.imageUrls.length > 4 ? 4 : c.imageUrls.length,
-                        (i) {
-                          // c.galleryImages.length > 4 ? 4 : c.galleryImages.length, (i) {
-                          //   final isLast = i == 3 && c.galleryImages.length > 4;
-                          final isLast = i == 3 && c.imageUrls.length > 4;
+                      key: const ValueKey('detail_thumbnail_strip'),
+                      children: List.generate(slotCount, (i) {
+                        final bool hasImage = i < c.imageUrls.length;
+                        final bool isLast = i == 3 && c.imageUrls.length > 4;
+                        final int remainingCount = c.imageUrls.length - 4;
+                        final String imageUrl = hasImage
+                            ? (c.imageUrls[i].startsWith('http')
+                                ? c.imageUrls[i]
+                                : '${AppConstant.imageUrl}${c.imageUrls[i]}')
+                            : '';
 
-                          final remainingCount = c.imageUrls.length - 4;
-                          // final remainingCount = c.galleryImages.length - 4;
-
-                          final imageUrl = c.imageUrls[i].startsWith('http')
-                              ? c.imageUrls[i]
-                              : '${AppConstant.imageUrl}${c.imageUrls[i]}';
-
-                          return Expanded(
-                            child: Padding(
-                              padding: EdgeInsets.only(right: i == 3 ? 0 : 10),
-                              child: GestureDetector(
-                                onTap: () => c.imageIndex.value = i,
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(5),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black.withOpacity(0.15),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, 3),
-                                      ),
-                                    ],
-                                  ),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(5),
-                                    child: Stack(
-                                      fit: StackFit.expand,
-                                      children: [
-                                        /// Image
-                                        Image.network(
-                                          imageUrl,
-                                          // AppConstant.imageUrl + c.imageUrls[i],
-                                          // c.galleryImages[i],
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) {
-                                            return Container(
-                                              color: Colors.grey.shade200,
-                                              child: const Center(
-                                                child: Icon(
-                                                  Icons
-                                                      .image_not_supported_outlined,
-                                                  size: 50,
-                                                  color: Colors.grey,
+                        return Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.only(
+                              right: i == slotCount - 1 ? 0 : 10,
+                            ),
+                            child: GestureDetector(
+                              onTap: hasImage
+                                  ? () => c.imageIndex.value = i
+                                  : null,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(5),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.15),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(5),
+                                  child: hasImage
+                                      ? Stack(
+                                          fit: StackFit.expand,
+                                          children: [
+                                            Image.network(
+                                              imageUrl,
+                                              fit: BoxFit.cover,
+                                              errorBuilder:
+                                                  (context, error, stackTrace) {
+                                                return Container(
+                                                  color: Colors.grey.shade200,
+                                                  child: const Center(
+                                                    child: Icon(
+                                                      Icons
+                                                          .image_not_supported_outlined,
+                                                      size: 28,
+                                                      color: Colors.grey,
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                            if (isLast)
+                                              Container(
+                                                color: Colors.black
+                                                    .withValues(alpha: 0.45),
+                                                alignment: Alignment.center,
+                                                child: Text(
+                                                  '+$remainingCount',
+                                                  style: GoogleFonts.poppins(
+                                                    color: Colors.white,
+                                                    fontSize: 20,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
                                                 ),
                                               ),
-                                            );
-                                          },
-                                        ),
-
-                                        /// Overlay + Count
-                                        if (isLast)
-                                          Container(
-                                            color: Colors.black.withOpacity(
-                                              0.45,
-                                            ),
-                                            alignment: Alignment.center,
-                                            child: Text(
-                                              '+$remainingCount',
-                                              style: GoogleFonts.poppins(
-                                                color: Colors.white,
-                                                fontSize: 20,
-                                                fontWeight: FontWeight.w700,
-                                              ),
+                                          ],
+                                        )
+                                      : Container(
+                                          key: ValueKey(
+                                            'thumbnail_placeholder_$i',
+                                          ),
+                                          color: Colors.grey.shade200,
+                                          child: const Center(
+                                            child: Icon(
+                                              Icons.image_not_supported_outlined,
+                                              size: 28,
+                                              color: Colors.grey,
                                             ),
                                           ),
-                                      ],
-                                    ),
-                                  ),
+                                        ),
                                 ),
                               ),
                             ),
-                          );
-                        },
-                      ),
+                          ),
+                        );
+                      }),
                     );
                   }),
                 ),
@@ -526,39 +538,51 @@ class TenantPropertyDetailScreen extends StatelessWidget {
         SizedBox(
           height: 280,
           width: double.infinity,
-          child: PageView.builder(
-            itemCount: c.imageUrls.length,
-            onPageChanged: (i) => c.imageIndex.value = i,
-            itemBuilder: (_, i) {
-              // final imageUrl = AppConstant.imageUrl + c.imageUrls[i];
-              final imagePath = c.imageUrls[i];
-
-              final imageUrl = imagePath.startsWith('http')
-                  ? imagePath
-                  : '${AppConstant.imageUrl}$imagePath';
-
-              return Image.network(
-                imageUrl,
-                fit: BoxFit.cover,
-                loadingBuilder: (context, child, loadingProgress) {
-                  if (loadingProgress == null) return child;
-                  return const Center(child: CircularProgressIndicator());
-                },
-                errorBuilder: (_, __, ___) {
-                  return Container(
-                    color: Colors.grey.shade200,
-                    child: const Center(
-                      child: Icon(
-                        Icons.image_not_supported_outlined,
-                        size: 50,
-                        color: Colors.grey,
-                      ),
-                    ),
-                  );
-                },
+          child: Obx(() {
+            if (c.imageUrls.isEmpty) {
+              return Container(
+                color: Colors.grey.shade200,
+                child: const Center(
+                  child: Icon(
+                    Icons.image_not_supported_outlined,
+                    size: 50,
+                    color: Colors.grey,
+                  ),
+                ),
               );
-            },
-          ),
+            }
+            return PageView.builder(
+              itemCount: c.imageUrls.length,
+              onPageChanged: (i) => c.imageIndex.value = i,
+              itemBuilder: (context, i) {
+                final imagePath = c.imageUrls[i];
+                final imageUrl = imagePath.startsWith('http')
+                    ? imagePath
+                    : '${AppConstant.imageUrl}$imagePath';
+
+                return Image.network(
+                  imageUrl,
+                  fit: BoxFit.cover,
+                  loadingBuilder: (context, child, loadingProgress) {
+                    if (loadingProgress == null) return child;
+                    return const Center(child: CircularProgressIndicator());
+                  },
+                  errorBuilder: (context, error, stackTrace) {
+                    return Container(
+                      color: Colors.grey.shade200,
+                      child: const Center(
+                        child: Icon(
+                          Icons.image_not_supported_outlined,
+                          size: 50,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            );
+          }),
           /*PageView.builder(
             itemCount: c.imageUrls.length,
             // itemCount: c.galleryImages.length,

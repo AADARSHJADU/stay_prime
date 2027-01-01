@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -32,6 +33,8 @@ class MapPriceMarker {
 
 class TenantMapController extends GetxController {
   final searchController = TextEditingController();
+  final RxString searchKeyword = ''.obs;
+  Timer? _searchDebounce;
 
   final RxString destination = 'San Francisco'.obs;
   final RxString dateRange = ''.obs;
@@ -76,13 +79,45 @@ class TenantMapController extends GetxController {
     dateRange.value = args['dateRange'] as String? ?? '';
 
     // Read pre-parsed values passed from TenantSearchController
-    _searchKeyword = args['search'] as String? ?? '';
+    _searchKeyword = (args['search'] as String? ?? '').trim();
+    searchKeyword.value = _searchKeyword;
     _city = args['city'] as String? ?? '';
     _state = args['state'] as String? ?? '';
     _propertyTypeId = args['propertyTypeId'] as int?;
     _listingTypeId = args['listingTypeId'] as int?;
 
-    searchController.text = isSaleMode ? 'Properties for Sale' : 'Stays';
+    searchController.text = _searchKeyword;
+    fetchSearchListings();
+  }
+
+  void onSearchChanged(String value) {
+    searchKeyword.value = value;
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 400), () {
+      _searchKeyword = value.trim();
+      _city = '';
+      _state = '';
+      fetchSearchListings();
+    });
+  }
+
+  void onSearchSubmitted([String? value]) {
+    _searchDebounce?.cancel();
+    final text = (value ?? searchController.text).trim();
+    searchKeyword.value = text;
+    _searchKeyword = text;
+    _city = '';
+    _state = '';
+    fetchSearchListings();
+  }
+
+  void clearSearch() {
+    _searchDebounce?.cancel();
+    searchController.clear();
+    searchKeyword.value = '';
+    _searchKeyword = '';
+    _city = '';
+    _state = '';
     fetchSearchListings();
   }
 
@@ -380,10 +415,12 @@ class TenantMapController extends GetxController {
   }
 
   Future<void> applyFiltersAndFetch({
+    String? search,
     String? furnishingStatus,
     String? roomDetails,
     int? bathrooms,
     String? duration,
+    String? stayType,
     String? availableFrom,
     int? listingTypeId,
     int? propertyTypeId,
@@ -395,10 +432,12 @@ class TenantMapController extends GetxController {
     String? address,
   }) async {
     await fetchMapListingFilter(
+        search: search,
         furnishingStatus: furnishingStatus,
         roomDetails: roomDetails,
         bathrooms: bathrooms,
         duration: duration,
+        stayType: stayType,
         availableFrom: availableFrom,
         listingTypeId: listingTypeId,
         propertyTypeId: propertyTypeId,
@@ -411,10 +450,12 @@ class TenantMapController extends GetxController {
   }
 
   Future<void> fetchMapListingFilter({
+    String? search,
     String? furnishingStatus,
     String? roomDetails,
     int? bathrooms,
     String? duration,
+    String? stayType,
     String? availableFrom,
     int? listingTypeId,
     int? propertyTypeId,
@@ -433,6 +474,15 @@ class TenantMapController extends GetxController {
       String? token = prefs.getString('token');
 
       final queryParams = <String, String>{};
+      final effectiveSearch = (search != null && search.trim().isNotEmpty)
+          ? search.trim()
+          : (_searchKeyword.isNotEmpty
+              ? _searchKeyword
+              : (address != null && address.trim().isNotEmpty
+                  ? address.trim()
+                  : ''));
+      if (effectiveSearch.isNotEmpty)
+        queryParams['search'] = effectiveSearch;
       if (furnishingStatus != null && furnishingStatus.isNotEmpty)
         queryParams['furnishingStatus'] = furnishingStatus;
       if (roomDetails != null && roomDetails.isNotEmpty)
@@ -441,6 +491,8 @@ class TenantMapController extends GetxController {
         queryParams['bathrooms'] = bathrooms.toString();
       if (duration != null && duration.isNotEmpty)
         queryParams['duration'] = duration;
+      if (stayType != null && stayType.isNotEmpty)
+        queryParams['stayType'] = stayType;
       if (availableFrom != null && availableFrom.isNotEmpty)
         queryParams['availableFrom'] = availableFrom;
       if (listingTypeId != null)
@@ -527,6 +579,7 @@ class TenantMapController extends GetxController {
   }
   @override
   void onClose() {
+    _searchDebounce?.cancel();
     searchController.dispose();
     super.onClose();
   }

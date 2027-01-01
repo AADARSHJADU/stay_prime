@@ -191,6 +191,38 @@ class TenantFilterScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               _sectionTitle(
+                                'Stay Type',
+                                ProjectImages.shortDay,
+                              ),
+                              const SizedBox(height: 10),
+                              Obx(
+                                () => Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: TenantFilterController
+                                      .stayTypeOptions
+                                      .map(
+                                        (opt) => _chip(
+                                          opt['label']!,
+                                          controller.selectedStayType.value ==
+                                              opt['value'],
+                                          () => controller
+                                              .selectStayType(opt['value']!),
+                                        ),
+                                      )
+                                      .toList(),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        _bgShadow(
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _sectionTitle(
                                 'Room Details',
                                 ProjectImages.roomDetails,
                               ),
@@ -901,13 +933,14 @@ class TenantFilterScreen extends StatelessWidget {
       onTap: onTap,
       child: Container(
         alignment: Alignment.center,
-        width: 170,
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        constraints: const BoxConstraints(minWidth: 170),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           border: Border.all(color: AppColor.primaryColor),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(icon, color: AppColor.primaryColor, size: 18),

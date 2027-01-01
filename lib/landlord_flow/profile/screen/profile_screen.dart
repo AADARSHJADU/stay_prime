@@ -86,6 +86,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     SizedBox(height: 15,),
                     _menuTile(
+                      icon: ProjectImages.listingBottom,
+                      label: 'Received Bookings',
+                      onTap: controller.openReceivedBookings,
+                    ),
+                    SizedBox(height: 15,),
+                    _menuTile(
                       icon: ProjectImages.notificationProfile,
                       label: 'Notification',
                       onTap: controller.openNotifications,
@@ -507,7 +513,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         child: Row(
           children: [
-            SvgPicture.asset(icon,width: 20,height: 20,),
+            SvgPicture.asset(icon,width: 20,height: 20,color: AppColor.blackColor,),
             // Icon(icon, size: 22, color: color),
             const SizedBox(width: 14),
             Expanded(

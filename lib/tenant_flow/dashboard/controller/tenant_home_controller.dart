@@ -94,6 +94,7 @@ class TenantDealItem {
 
 class TenantHomeController extends GetxController with WidgetsBindingObserver  {
   final searchController = TextEditingController();
+  final RxString searchKeyword = ''.obs;
 
   final RxString selectedLocation = ''.obs;
   final RxString selectedCityLocation = ''.obs;
@@ -709,12 +710,47 @@ class TenantHomeController extends GetxController with WidgetsBindingObserver  {
   // final RxList<Items> featuredPropertiesNew = <Items>[].obs;
   // final RxBool isLoading = false.obs;
 
+  void onSearchChanged(String value) {
+    searchKeyword.value = value;
+  }
+
+  void submitDashboardSearch([String? rawValue]) {
+    final query = (rawValue ?? searchController.text).trim();
+    searchKeyword.value = query;
+    _runDashboardSearch(query);
+  }
+
+  void clearDashboardSearch() {
+    searchController.clear();
+    searchKeyword.value = '';
+    _runDashboardSearch('');
+  }
+
+  Future<void> _runDashboardSearch(String query) async {
+    if (query.isEmpty) {
+      if (isBuyMode) {
+        await fetchBuyHomeData();
+      } else {
+        await fetchHomeData();
+      }
+      return;
+    }
+
+    if (isBuyMode) {
+      await applySaleFiltersAndFetch(search: query);
+    } else {
+      await fetchHomeListings(search: query);
+    }
+  }
+
   /// Called from TenantFilterController after Apply
   Future<void> applyFiltersAndFetch({
+    String? search,
     String? furnishingStatus,
     String? roomDetails,
     int? bathrooms,
     String? duration,
+    String? stayType,
     String? availableFrom,
     int? listingTypeId,
     int? propertyTypeId,
@@ -726,10 +762,12 @@ class TenantHomeController extends GetxController with WidgetsBindingObserver  {
     String? address,
   }) async {
     await fetchHomeListings(
+      search: search,
       furnishingStatus: furnishingStatus,
       roomDetails: roomDetails,
       bathrooms: bathrooms,
       duration: duration,
+      stayType: stayType,
       availableFrom: availableFrom,
       listingTypeId: listingTypeId,
       propertyTypeId: propertyTypeId,
@@ -750,10 +788,12 @@ class TenantHomeController extends GetxController with WidgetsBindingObserver  {
   }
 
   Future<void> fetchHomeListings({
+    String? search,
     String? furnishingStatus,
     String? roomDetails,
     int? bathrooms,
     String? duration,
+    String? stayType,
     String? availableFrom,
     int? listingTypeId,
     int? propertyTypeId,
@@ -772,6 +812,13 @@ class TenantHomeController extends GetxController with WidgetsBindingObserver  {
       String? token = prefs.getString('token');
 
       final queryParams = <String, String>{};
+      final effectiveSearch = (search != null && search.trim().isNotEmpty)
+          ? search.trim()
+          : (address != null && address.trim().isNotEmpty
+              ? address.trim()
+              : '');
+      if (effectiveSearch.isNotEmpty)
+        queryParams['search'] = effectiveSearch;
       if (furnishingStatus != null && furnishingStatus.isNotEmpty)
         queryParams['furnishingStatus'] = furnishingStatus;
       if (roomDetails != null && roomDetails.isNotEmpty)
@@ -780,6 +827,8 @@ class TenantHomeController extends GetxController with WidgetsBindingObserver  {
         queryParams['bathrooms'] = bathrooms.toString();
       if (duration != null && duration.isNotEmpty)
         queryParams['duration'] = duration;
+      if (stayType != null && stayType.isNotEmpty)
+        queryParams['stayType'] = stayType;
       if (availableFrom != null && availableFrom.isNotEmpty)
         queryParams['availableFrom'] = availableFrom;
       if (listingTypeId != null)

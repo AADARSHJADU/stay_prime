@@ -13,9 +13,11 @@ import 'package:stay_prime/landlord_flow/profile/legal_info/screen/legal_info_sc
 import 'package:stay_prime/landlord_flow/profile/model/profile_model.dart';
 import 'package:stay_prime/landlord_flow/profile/screen/profile_notification_screen.dart';
 import 'package:stay_prime/landlord_flow/profile/screen/profile_personal_info_screen.dart';
+import 'package:stay_prime/landlord_flow/received_bookings/screen/received_bookings_screen.dart';
 import 'package:stay_prime/tenant_flow/tenant_profile/controller/tenant_profile_controller.dart';
 import 'package:stay_prime/utils/app_constant.dart';
 
+import '../../../socket_service/socket_service.dart';
 import '../../../tenant_flow/core/tenant_session_service.dart';
 import '../../../tenant_flow/subscription/model/get_active_subcription_model.dart';
 import '../../../tenant_flow/subscription/screen/subscription_history_screen.dart';
@@ -396,6 +398,10 @@ class ProfileController extends GetxController {
     );
   }
 
+  void openReceivedBookings() {
+    Get.to(() => ReceivedBookingsScreen());
+  }
+
   void deleteProfile() {
 
   }
@@ -431,6 +437,13 @@ class ProfileController extends GetxController {
       debugPrint("deleteProfile Response: ${response.body}");
 
       if (response.statusCode == 200) {
+        if (Get.isRegistered<TenantSessionService>()) {
+          TenantSessionService.to.clearPendingAction();
+          await TenantSessionService.to.setLoggedIn(false);
+        }
+        if (Get.isRegistered<SocketService>()) {
+          SocketService.to.disconnect();
+        }
         final prefs = await SharedPreferences.getInstance();
 
         await prefs.remove('token');
@@ -453,6 +466,14 @@ class ProfileController extends GetxController {
   }
 
   void logout() async {
+    if (Get.isRegistered<TenantSessionService>()) {
+      TenantSessionService.to.clearPendingAction();
+      await TenantSessionService.to.setLoggedIn(false);
+    }
+    if (Get.isRegistered<SocketService>()) {
+      SocketService.to.disconnect();
+    }
+
     // Clear SharedPreferences
     SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.clear();

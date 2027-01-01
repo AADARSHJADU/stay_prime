@@ -156,15 +156,36 @@ class TenantMapStaysScreen extends StatelessWidget {
                   Expanded(
                     child: TextField(
                       controller: c.searchController,
+                      onChanged: c.onSearchChanged,
+                      onSubmitted: c.onSearchSubmitted,
+                      textInputAction: TextInputAction.search,
                       style: GoogleFonts.poppins(fontSize: 13),
                       decoration: InputDecoration(
-                        hintText: 'Stays',
+                        hintText: c.isSaleMode
+                            ? 'Search sale properties or city'
+                            : 'Search by property name or city',
                         hintStyle: GoogleFonts.poppins(
                           color: const Color(0xff9CA3AF),
-                          fontSize: 13,
+                          fontSize: 12,
                         ),
                         border: InputBorder.none,
                         isDense: true,
+                        contentPadding: EdgeInsets.zero,
+                        suffixIcon: Obx(() {
+                          if (c.searchKeyword.value.isEmpty) {
+                            return const SizedBox.shrink();
+                          }
+                          return IconButton(
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                            icon: const Icon(
+                              Icons.close,
+                              size: 16,
+                              color: Color(0xff6B7280),
+                            ),
+                            onPressed: c.clearSearch,
+                          );
+                        }),
                       ),
                     ),
                   ),

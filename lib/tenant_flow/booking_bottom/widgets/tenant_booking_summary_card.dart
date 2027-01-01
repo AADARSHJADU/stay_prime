@@ -6,8 +6,8 @@ import 'package:intl/intl.dart';
 import 'package:stay_prime/tenant_flow/booking/model/tenant_booking_args.dart';
 import 'package:stay_prime/tenant_flow/dashboard/screen/tenant_home_screen.dart';
 import 'package:stay_prime/utils/app_color.dart';
-import 'package:stay_prime/utils/app_constant.dart';
 import 'package:stay_prime/utils/images.dart';
+import 'package:stay_prime/utils/listing_utils.dart';
 
 import '../../booking/model/get_tenant_booking_detail_model.dart';
 
@@ -27,6 +27,25 @@ class TenantBookingSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final images = listingDetail.images;
+    final resolvedImage = (images != null && images.isNotEmpty)
+        ? ListingUtils.resolveImageUrl(images.first.imageUrl)
+        : '';
+    final parsedAvailableFrom =
+        DateTime.tryParse((listingDetail.availableFrom ?? '').trim());
+    final moveInLabel = parsedAvailableFrom != null
+        ? DateFormat('dd MMMM yyyy').format(parsedAvailableFrom)
+        : ((booking.moveInDate.trim().isNotEmpty &&
+                booking.moveInDate.trim() != '—')
+            ? booking.moveInDate
+            : 'Immediate');
+    final displayTitle = (listingDetail.title ?? '').trim().isNotEmpty
+        ? listingDetail.title!.trim()
+        : booking.title;
+    final displayAddress = (listingDetail.address1 ?? '').trim().isNotEmpty
+        ? listingDetail.address1!.trim()
+        : booking.address;
+
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -34,7 +53,7 @@ class TenantBookingSummaryCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -43,38 +62,18 @@ class TenantBookingSummaryCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ClipRRect(
-          //   borderRadius: BorderRadius.circular(8),
-          //   child: Image.network(
-          //    AppConstant.imageUrl + listingDetail.images![0].imageUrl.toString(),
-          //     // booking.imageAsset,
-          //     width: 90,
-          //     height: 80,
-          //     fit: BoxFit.cover,
-          //     errorBuilder: (_, __, ___) => Container(
-          //       width: 90,
-          //       height: 80,
-          //       color: Colors.grey[200],
-          //       child: const Icon(Icons.image_not_supported),
-          //     ),
-          //   ),
-          // ),
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
-            child: Image.network(
-              (listingDetail.images![0].imageUrl?.startsWith('http') ?? false)
-                  ? listingDetail.images![0].imageUrl!
-                  : AppConstant.imageUrl + listingDetail.images![0].imageUrl.toString(),
-              width: 90,
-              height: 80,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
-                width: 90,
-                height: 80,
-                color: Colors.grey[200],
-                child: const Icon(Icons.image_not_supported),
-              ),
-            ),
+            child: resolvedImage.isNotEmpty
+                ? Image.network(
+                    resolvedImage,
+                    width: 90,
+                    height: 80,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) =>
+                        _imageFallback(),
+                  )
+                : _imageFallback(),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -82,8 +81,7 @@ class TenantBookingSummaryCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  listingDetail.title.toString(),
-                  // booking.title,
+                  displayTitle.isNotEmpty ? displayTitle : '—',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
@@ -104,8 +102,7 @@ class TenantBookingSummaryCard extends StatelessWidget {
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
-                        listingDetail.address1.toString(),
-                        // booking.address,
+                        displayAddress.isNotEmpty ? displayAddress : '—',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.poppins(
@@ -120,16 +117,21 @@ class TenantBookingSummaryCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      SvgPicture.asset(ProjectImages.shortDay,width: 10,height: 10,),
-                      SizedBox(width: 5,),
-                      Text(
-                        'Move-in: ${DateFormat('dd MMMM yyyy').format(
-                          DateTime.parse(listingDetail.availableFrom.toString()),
-                        )}',
-                        style: GoogleFonts.poppins(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w500,
-                          color: AppColor.textColor,
+                      SvgPicture.asset(
+                        ProjectImages.shortDay,
+                        width: 10,
+                        height: 10,
+                      ),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          'Move-in: $moveInLabel',
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w500,
+                            color: AppColor.textColor,
+                          ),
                         ),
                       ),
                     ],
@@ -139,14 +141,21 @@ class TenantBookingSummaryCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      SvgPicture.asset(ProjectImages.leaseType,width: 10,height: 10,),
-                      SizedBox(width: 5,),
-                      Text(
-                        'Booking ID: ${booking.bookingId}',
-                        style: GoogleFonts.poppins(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w500,
-                          color: AppColor.textColor,
+                      SvgPicture.asset(
+                        ProjectImages.leaseType,
+                        width: 10,
+                        height: 10,
+                      ),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          'Booking ID: ${booking.bookingId}',
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w500,
+                            color: AppColor.textColor,
+                          ),
                         ),
                       ),
                     ],
@@ -164,24 +173,43 @@ class TenantBookingSummaryCard extends StatelessWidget {
     );
   }
 
+  Widget _imageFallback() {
+    return Container(
+      width: 90,
+      height: 80,
+      color: Colors.grey[200],
+      child: const Icon(Icons.image_not_supported, color: Colors.grey),
+    );
+  }
+
   Widget _featureRow() {
+    final roomLabel = (listingDetail.roomDetails ?? '').trim().isNotEmpty
+        ? listingDetail.roomDetails!.trim()
+        : '—';
+    final bathLabel =
+        listingDetail.bathrooms != null ? '${listingDetail.bathrooms} Bath' : '—';
+    final rawArea = (listingDetail.propertyArea ?? '').trim();
+    final areaLabel = rawArea.isNotEmpty ? '${formatPrice(rawArea)} Sqft' : '—';
+    final rawFurnishing = (listingDetail.furnishingStatus ?? '').trim();
+    final furnishingLabel = rawFurnishing.isNotEmpty
+        ? (rawFurnishing.capitalizeFirst ?? rawFurnishing)
+        : '—';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            _chip(ProjectImages.room, listingDetail.roomDetails.toString()),
+            _chip(ProjectImages.room, roomLabel),
             _divider(),
-            _chip(ProjectImages.bath, '${listingDetail.bathrooms.toString()} Bath'),
+            _chip(ProjectImages.bath, bathLabel),
             _divider(),
-            _chip(ProjectImages.home, '${formatPrice(listingDetail.propertyArea.toString())} Sqft'),
-            // _divider(),
-
+            _chip(ProjectImages.home, areaLabel),
           ],
         ),
-        SizedBox(height: 4,),
-        _chip(ProjectImages.room, listingDetail.furnishingStatus.toString().capitalizeFirst.toString()),
+        const SizedBox(height: 4),
+        _chip(ProjectImages.room, furnishingLabel),
       ],
     );
   }

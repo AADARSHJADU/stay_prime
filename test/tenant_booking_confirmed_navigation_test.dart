@@ -12,7 +12,10 @@ class _SpyBookingBottomController extends BookingBottomController {
   int fetchCount = 0;
 
   @override
-  Future<void> getTenantBookings({bool loadMore = false}) async {
+  Future<void> getTenantBookings({
+    bool loadMore = false,
+    bool forceRefresh = false,
+  }) async {
     fetchCount++;
   }
 }

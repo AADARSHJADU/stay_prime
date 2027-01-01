@@ -92,7 +92,7 @@ class TenantSearchDestinationScreen extends StatelessWidget {
                   fontWeight: FontWeight.w500
               ),
               decoration: InputDecoration(
-                hintText: 'Enter destination',
+                hintText: 'Search by property name, city or area',
                 hintStyle: GoogleFonts.poppins(
                   color: const Color(0xff9C9FAF),
                   fontSize: 13,
@@ -160,9 +160,7 @@ class TenantSearchDestinationScreen extends StatelessWidget {
                 ),
                 isDense: true,
               ),
-              onChanged: (v) {
-                if (v.isNotEmpty) c.selectedDestination.value = v;
-              },
+              onChanged: c.onDestinationChanged,
             ),
           ),
         ],
@@ -173,7 +171,7 @@ class TenantSearchDestinationScreen extends StatelessWidget {
   Widget _nearbyTile(TenantSearchController c) {
     return Obx(
       () => InkWell(
-        // onTap: c.selectNearby,
+        onTap: c.selectNearby,
         borderRadius: BorderRadius.circular(8),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),

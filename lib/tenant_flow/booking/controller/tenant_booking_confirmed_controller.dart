@@ -5,6 +5,8 @@ import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stay_prime/tenant_flow/booking/model/tenant_booking_args.dart';
+import 'package:stay_prime/tenant_flow/booking_bottom/controller/booking_bottom_controller.dart';
+import 'package:stay_prime/tenant_flow/booking_bottom/model/get_tenant_booking_model.dart';
 import 'package:stay_prime/tenant_flow/bottom_nav/controller/tenant_bottom_controller.dart';
 import 'package:stay_prime/tenant_flow/bottom_nav/screen/tenant_bottom_nav_screen.dart';
 import 'package:stay_prime/tenant_flow/core/tenant_access_guard.dart';
@@ -98,14 +100,36 @@ class TenantBookingConfirmedController extends GetxController {
 
 
 
+  TenantStayTypeFilter? _resolveConfirmedStayFilter() {
+    final rawStay =
+        (booking.stayType ?? listingDetail.value?.stayType ?? '').toLowerCase();
+    final idUpper = (booking.bookingId ?? '').toUpperCase();
+    if (rawStay == 'long_stay' || idUpper.startsWith('LSB-')) {
+      return TenantStayTypeFilter.longStay;
+    }
+    if (rawStay == 'short_stay' || idUpper.startsWith('BKG-')) {
+      return TenantStayTypeFilter.shortStay;
+    }
+    return null;
+  }
+
   void viewMyBookings() {
+    final targetStay = _resolveConfirmedStayFilter();
     if (Get.isRegistered<TenantBottomController>()) {
+      if (targetStay != null && Get.isRegistered<BookingBottomController>()) {
+        Get.find<BookingBottomController>()
+            .selectStayType(targetStay, forceFetch: true);
+      }
       Get.find<TenantBottomController>()
           .changeTab(TenantAccessGuard.bookingTabIndex);
       Get.until((route) => route.isFirst);
       return;
     }
     Get.offAll(() => TenantBottomNavScreen());
+    if (targetStay != null && Get.isRegistered<BookingBottomController>()) {
+      Get.find<BookingBottomController>()
+          .selectStayType(targetStay, forceFetch: true);
+    }
     if (Get.isRegistered<TenantBottomController>()) {
       Get.find<TenantBottomController>()
           .changeTab(TenantAccessGuard.bookingTabIndex);

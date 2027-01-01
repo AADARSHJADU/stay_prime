@@ -29,6 +29,7 @@ class TenantSearchController extends GetxController {
 
   final RxString selectedDestination = 'Nearby'.obs;
   final RxString purpose = 'rent'.obs;
+  bool _pickedSuggestion = false;
 
   bool get isSaleMode => purpose.value == 'sale';
 
@@ -67,13 +68,26 @@ class TenantSearchController extends GetxController {
   }
 
   void selectNearby() {
+    _pickedSuggestion = false;
     selectedDestination.value = 'Nearby';
     destinationController.text = '';
   }
 
   void selectDestination(String value) {
     selectedDestination.value = value;
-    if (value != 'Nearby') destinationController.text = value;
+    if (value != 'Nearby') {
+      _pickedSuggestion = true;
+      destinationController.text = value;
+    } else {
+      _pickedSuggestion = false;
+    }
+  }
+
+  void onDestinationChanged(String value) {
+    _pickedSuggestion = false;
+    if (value.isNotEmpty) {
+      selectedDestination.value = value;
+    }
   }
 
   void incrementGuest(String type) {
@@ -190,17 +204,8 @@ class TenantSearchController extends GetxController {
 
     if (destination.isEmpty || destination == 'Nearby') {
       Get.snackbar(
-        'Destination',
-        'Please enter a destination',
-        snackPosition: SnackPosition.BOTTOM,
-      );
-      return;
-    }
-
-    if (!isSaleMode && rangeStart.value == null) {
-      Get.snackbar(
-        'Dates',
-        'Please select travel dates',
+        'Search',
+        'Please enter a property name or destination',
         snackPosition: SnackPosition.BOTTOM,
       );
       return;
@@ -209,16 +214,17 @@ class TenantSearchController extends GetxController {
     String city = '';
     String state = '';
 
-    // Parse only if user entered "City, State"
-    final parts = destination
-        .split(',')
-        .map((e) => e.trim())
-        .where((e) => e.isNotEmpty)
-        .toList();
-
-    if (parts.length >= 2) {
-      city = parts.first;
-      state = parts.last;
+    // Parse "City, State" only when picked from destination suggestions so property names aren't split.
+    if (_pickedSuggestion) {
+      final parts = destination
+          .split(',')
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+      if (parts.length >= 2) {
+        city = parts.first;
+        state = parts.last;
+      }
     }
 
     Get.to(
@@ -227,8 +233,8 @@ class TenantSearchController extends GetxController {
         'purpose': purpose.value,
         'destination': destination,
         'search': destination, // always send full search text
-        'city': city,          // only when available
-        'state': state,        // only when available
+        'city': city,          // only when picked from suggestions
+        'state': state,        // only when picked from suggestions
         'dateRange': dateRangeLabel,
         'summary': calendarSummaryLabel,
         'adults': adults.value,

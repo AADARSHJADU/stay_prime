@@ -47,28 +47,134 @@ class BookingBottomController extends GetxController {
   Worker? _loginWorker;
   final ScrollController scrollController = ScrollController();
 
+  final Rx<TenantStayTypeFilter> selectedStayType =
+      TenantStayTypeFilter.longStay.obs;
+  final Rx<TenantBookingStatusFilter> selectedStatusFilter =
+      TenantBookingStatusFilter.all.obs;
 
+  int _activeRequestToken = 0;
 
+  String get stayTypeApiParam =>
+      selectedStayType.value == TenantStayTypeFilter.longStay
+          ? 'long_stay'
+          : 'short_stay';
+
+  String buildBookingsUrl(int page, {String? stayType}) {
+    final resolvedStay = stayType ?? stayTypeApiParam;
+    return '${AppConstant.baseUrl}${AppConstant.getTenantBookings}'
+        '?page=$page&limit=$_limit&stayType=$resolvedStay';
+  }
+
+  void selectStayType(
+    TenantStayTypeFilter stayType, {
+    bool forceFetch = false,
+  }) {
+    final changed = selectedStayType.value != stayType;
+    if (!changed && !forceFetch) return;
+    selectedStayType.value = stayType;
+    _currentPage = 1;
+    hasNextPage.value = false;
+    if (changed) {
+      getTenantBooking.clear();
+    }
+    getTenantBookings(forceRefresh: true);
+  }
+
+  void selectStatusFilter(TenantBookingStatusFilter status) {
+    if (selectedStatusFilter.value == status) return;
+    selectedStatusFilter.value = status;
+  }
+
+  List<Items> get filteredBookings {
+    final filter = selectedStatusFilter.value;
+    if (filter == TenantBookingStatusFilter.all) {
+      return getTenantBooking.toList();
+    }
+    return getTenantBooking.where((item) {
+      final raw = normalizedStatus(item);
+      switch (filter) {
+        case TenantBookingStatusFilter.all:
+          return true;
+        case TenantBookingStatusFilter.appliedPending:
+          return raw == 'applied' || raw == 'pending';
+        case TenantBookingStatusFilter.confirmed:
+          return raw == 'confirmed';
+        case TenantBookingStatusFilter.completed:
+          return raw == 'completed';
+        case TenantBookingStatusFilter.cancelled:
+          return raw == 'cancelled';
+      }
+    }).toList();
+  }
+
+  String normalizedStatus(Items item) =>
+      (item.status ?? 'applied').trim().toLowerCase();
+
+  String statusBadgeLabel(Items item) {
+    switch (normalizedStatus(item)) {
+      case 'pending':
+        return 'Pending Approval';
+      case 'applied':
+        return 'Applied (Pay at Property)';
+      case 'confirmed':
+        return 'Confirmed';
+      case 'completed':
+        return 'Completed';
+      case 'cancelled':
+        return 'Cancelled';
+      default:
+        return 'Pending Approval';
+    }
+  }
+
+  bool isLongStayItem(Items item) {
+    final raw = (item.stayType ?? item.listing?.stayType ?? stayTypeApiParam)
+        .toLowerCase();
+    return raw == 'long_stay';
+  }
+
+  bool canReviewItem(Items item) {
+    final raw = normalizedStatus(item);
+    return raw == 'confirmed' || raw == 'completed';
+  }
+
+  String appliedDateLabel(Items item) {
+    final raw = item.createdAt;
+    if (raw == null || raw.isEmpty) return '';
+    try {
+      final date = DateTime.parse(raw).toLocal();
+      const months = [
+        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      ];
+      return 'Applied: ${date.day} ${months[date.month - 1]} ${date.year}';
+    } catch (_) {
+      return '';
+    }
+  }
 
   @override
   void onInit() {
     super.onInit();
-    if (TenantSessionService.to.isLoggedIn.value) {
-      getTenantBookings();
-    }
-
-    _loginWorker = ever<bool>(TenantSessionService.to.isLoggedIn, (loggedIn) {
-      if (loggedIn) {
-        _currentPage = 1;
+    if (Get.isRegistered<TenantSessionService>()) {
+      if (TenantSessionService.to.isLoggedIn.value) {
         getTenantBookings();
-      } else {
-        getTenantBooking.clear();
-        hasNextPage.value = false;
       }
-    });
+
+      _loginWorker = ever<bool>(TenantSessionService.to.isLoggedIn, (loggedIn) {
+        if (loggedIn) {
+          _currentPage = 1;
+          getTenantBookings(forceRefresh: true);
+        } else {
+          getTenantBooking.clear();
+          hasNextPage.value = false;
+        }
+      });
+    }
     scrollController.addListener(() {
-      if (scrollController.position.pixels >=
-          scrollController.position.maxScrollExtent - 200) {
+      if (scrollController.hasClients &&
+          scrollController.position.pixels >=
+              scrollController.position.maxScrollExtent - 200) {
         getTenantBookings(loadMore: true);
       }
     });
@@ -77,6 +183,7 @@ class BookingBottomController extends GetxController {
   @override
   void onClose() {
     _loginWorker?.dispose();
+    scrollController.dispose();
     super.onClose();
   }
 
@@ -88,17 +195,22 @@ class BookingBottomController extends GetxController {
 
   static const int _limit = 10;
 
-  Future<void> getTenantBookings({bool loadMore = false}) async {
+  Future<void> getTenantBookings({
+    bool loadMore = false,
+    bool forceRefresh = false,
+  }) async {
     debugPrint('getTenantBookings');
 
     // Login nahi hai to API hi mat maro (token nahi hoga)
-    if (!TenantSessionService.to.isLoggedIn.value) {
+    if (Get.isRegistered<TenantSessionService>() &&
+        !TenantSessionService.to.isLoggedIn.value) {
       getTenantBooking.clear();
       return;
     }
 
-    // Agar already load ho rha hai to skip
-    if (isLoading.value || isLoadingMore.value) return;
+    // Agar already load ho rha hai to skip (unless forced on tab switch)
+    if (!forceRefresh && (isLoading.value || isLoadingMore.value)) return;
+    if (loadMore && isLoadingMore.value) return;
 
     if (loadMore) {
       if (!hasNextPage.value) return;
@@ -107,14 +219,16 @@ class BookingBottomController extends GetxController {
       isLoading.value = true;
     }
 
+    final int requestToken = ++_activeRequestToken;
+    final String requestedStayType = stayTypeApiParam;
+
     try {
       SharedPreferences prefs = await SharedPreferences.getInstance();
       String? token = prefs.getString('token');
 
       final page = loadMore ? _currentPage : 1;
 
-      final String url = '${AppConstant.baseUrl}${AppConstant.getTenantBookings}'
-          '?page=$page&limit=$_limit';
+      final String url = buildBookingsUrl(page, stayType: requestedStayType);
       debugPrint('getTenantBookings URL: $url');
 
       final response = await http.get(
@@ -127,6 +241,11 @@ class BookingBottomController extends GetxController {
       );
 
       debugPrint('getTenantBookings status: ${response.statusCode}');
+
+      if (requestToken != _activeRequestToken ||
+          requestedStayType != stayTypeApiParam) {
+        return;
+      }
 
       if (response.statusCode == 200) {
         final model = GetTenantBookingModel.fromJson(jsonDecode(response.body));
@@ -150,8 +269,10 @@ class BookingBottomController extends GetxController {
     } catch (e) {
       debugPrint('Error getTenantBookings: $e');
     } finally {
-      isLoading.value = false;
-      isLoadingMore.value = false;
+      if (requestToken == _activeRequestToken) {
+        isLoading.value = false;
+        isLoadingMore.value = false;
+      }
     }
   }
 
@@ -188,24 +309,27 @@ class BookingBottomController extends GetxController {
   }
 
   String availableFromLabel(Items item) {
-    final raw = item.listing?.availableFrom;
-    if (raw == null || raw.isEmpty) return '—';
-    try {
-      final date = DateTime.parse(raw);
-      const months = [
-        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-      ];
-      return '${date.day} ${months[date.month - 1]} ${date.year}';
-    } catch (_) {
-      return raw;
+    final candidates = [item.listing?.availableFrom, item.createdAt];
+    for (final raw in candidates) {
+      if (raw == null || raw.trim().isEmpty) continue;
+      final date = DateTime.tryParse(raw.trim());
+      if (date != null) {
+        final local = date.toLocal();
+        const months = [
+          'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+          'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+        ];
+        return '${local.day} ${months[local.month - 1]} ${local.year}';
+      }
     }
+    return 'Immediate';
   }
 
   String stayTypeLabel(Items item) {
-    final stayType = item.listing?.stayType ?? '';
-    if (stayType.isEmpty) return '—';
-    return stayType
+    final raw = (item.stayType ?? item.listing?.stayType ?? stayTypeApiParam)
+        .trim();
+    if (raw.isEmpty) return '—';
+    return raw
         .split('_')
         .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
         .join(' ');
@@ -239,11 +363,13 @@ class BookingBottomController extends GetxController {
   // }
 
   void viewDetails(Items item) {
+    final listingRef =
+        item.listing?.listingId ?? item.listingId?.toString() ?? '';
     Get.to(
-          () => TenantBookingDetailsScreen(),
+      () => TenantBookingDetailsScreen(),
       arguments: {
         'bookingId': item.bookingId,
-        'listingId': item.listing!.listingId,
+        'listingId': listingRef,
         'title': titleLabel(item),
         'address': addressLabel(item),
         'imageAsset': imageUrlFor(item),
@@ -255,24 +381,16 @@ class BookingBottomController extends GetxController {
   }
 
   void addReview(Items item) {
-
-
+    final listingRef =
+        item.listing?.listingId ?? item.listingId?.toString() ?? '';
     Get.to(
-          () => ReviewScreen(),
+      () => ReviewScreen(),
       arguments: {
         'bookingId': item.bookingId,
-        'listingId': item.listing!.listingId,
+        'listingId': listingRef,
         'title': titleLabel(item),
       },
     );
-    // Get.to(
-    //       () => TenantAddReviewScreen(),
-    //   arguments: {
-    //     'bookingId': item.bookingId,
-    //     'listingId': item.listingId.toString(),
-    //     'title': titleLabel(item),
-    //   },
-    // );
   }
 
   void openInvoice(Items item) {
@@ -408,24 +526,27 @@ class BookingBottomController extends GetxController {
   }
 
   String availableFromLabel(Items item) {
-    final raw = item.listing?.availableFrom;
-    if (raw == null || raw.isEmpty) return '—';
-    try {
-      final date = DateTime.parse(raw);
-      const months = [
-        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-      ];
-      return '${date.day} ${months[date.month - 1]} ${date.year}';
-    } catch (_) {
-      return raw;
+    final candidates = [item.listing?.availableFrom, item.createdAt];
+    for (final raw in candidates) {
+      if (raw == null || raw.trim().isEmpty) continue;
+      final date = DateTime.tryParse(raw.trim());
+      if (date != null) {
+        final local = date.toLocal();
+        const months = [
+          'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+          'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+        ];
+        return '${local.day} ${months[local.month - 1]} ${local.year}';
+      }
     }
+    return 'Immediate';
   }
 
   String stayTypeLabel(Items item) {
-    final stayType = item.listing?.stayType ?? '';
-    if (stayType.isEmpty) return '—';
-    return stayType
+    final raw = (item.stayType ?? item.listing?.stayType ?? stayTypeApiParam)
+        .trim();
+    if (raw.isEmpty) return '—';
+    return raw
         .split('_')
         .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
         .join(' ');

@@ -193,16 +193,6 @@ void getLogin(String whichLogin)async{
         SharedPreferences prefs =
         await SharedPreferences.getInstance();
 
-        // Save Token
-        await prefs.setString("token", loginModel.data?.token ?? "");
-
-        // Save User Data
-        await prefs.setString("user", jsonEncode(loginModel.data?.user?.toJson()));
-
-        // Save Login Status
-        await prefs.setBool("isLoggedIn", true);
-        await SocketService.to.connect(loginModel.data!.token.toString());
-
         // Get role from API response
         String? userRole = loginModel.data?.user?.role;
         bool? isFirstLogin = loginModel.data?.user?.isFirstTime;
@@ -236,6 +226,19 @@ void getLogin(String whichLogin)async{
             colorText: Colors.white,
           );
           return;
+        }
+
+        // Save Token
+        await prefs.setString("token", loginModel.data?.token ?? "");
+
+        // Save User Data
+        await prefs.setString("user", jsonEncode(loginModel.data?.user?.toJson()));
+
+        // Save Login Status
+        await prefs.setBool("isLoggedIn", true);
+        if (Get.isRegistered<SocketService>() &&
+            (loginModel.data?.token ?? "").isNotEmpty) {
+          await SocketService.to.connect(loginModel.data!.token.toString());
         }
         await sendFcmToken();
         // if (whichLogin == '1') {

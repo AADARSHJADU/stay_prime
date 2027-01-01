@@ -50,6 +50,8 @@ class AppConstant {
   static const String stripeStatus = 'landlord/payment-config/stripe/status';
   static const String getTenantBookings = 'tenant/bookings';
   static const String longStayBooking = 'tenant/long-stay-bookings';
+  static const String landlordBookings = 'landlord/bookings';
+  static const String landlordLongStayBookings = 'landlord/long-stay-bookings';
   static const String getBookingDetail = 'common/public-listing/';
   static const String getSubscriptionsPlans = 'common/subscriptions/plans';
   static const String createSubscriptionIntent = 'common/subscriptions/create-intent';

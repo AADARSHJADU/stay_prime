@@ -13,6 +13,18 @@ import 'common/notification_service.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Ensure persisted session state is ready before any screen renders.
+  try {
+    await Get.putAsync(
+      () => TenantSessionService().init(),
+      permanent: true,
+    );
+    debugPrint('✅ TenantSessionService initialized');
+  } catch (e, st) {
+    debugPrint('❌ TenantSessionService initialization error: $e');
+    debugPrint('$st');
+  }
+
   // Instant UI render - Show Splash Screen immediately
   runApp(const MyApp());
 
@@ -60,18 +72,20 @@ Future<void> initializeServices() async {
     debugPrint('$st');
   }
 
-  // Tenant session
-  try {
-    await Get.putAsync(
-          () => TenantSessionService().init(),
-      permanent: true,
-    );
+  // Tenant session fallback if pre-runApp init failed
+  if (!Get.isRegistered<TenantSessionService>()) {
+    try {
+      await Get.putAsync(
+            () => TenantSessionService().init(),
+        permanent: true,
+      );
 
-    debugPrint('✅ TenantSessionService initialized');
+      debugPrint('✅ TenantSessionService initialized');
 
-  } catch (e, st) {
-    debugPrint('❌ TenantSessionService initialization error: $e');
-    debugPrint('$st');
+    } catch (e, st) {
+      debugPrint('❌ TenantSessionService initialization error: $e');
+      debugPrint('$st');
+    }
   }
 
   // Notification service
