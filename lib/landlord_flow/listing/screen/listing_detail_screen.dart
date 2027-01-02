@@ -942,6 +942,17 @@ class ListingDetailScreen extends StatelessWidget {
                           width: 22,
                           height: 22,
                           color: AppColor.primaryColor,
+                          errorBuilder: (context, error, stackTrace) {
+                            return  SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: Icon(
+                                Icons.image_not_supported,
+                                size: 18,
+                                color:AppColor.primaryColor,
+                              ),
+                            );
+                          },
                         ),
                       ),
                     ),
